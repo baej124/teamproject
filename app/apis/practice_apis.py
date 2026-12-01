@@ -128,8 +128,12 @@ class UserUpdate(BaseModel):
 # [API 2] 특정 회원 조회 (GET /practice_api/users/{user_id})
 # 담당: 팀원2 / 브랜치: feature/users-detail
 # ▼ 이 아래에 API 2 코드를 붙여 넣으세요 ▼
-
-
+@router.get("/users/{user_id}", response_model=UserResponse)
+def get_user(user_id: int):
+    user = find_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
+    return user
 # ▲ API 2 작성 구역 끝 ▲
 
 
