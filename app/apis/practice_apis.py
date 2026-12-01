@@ -146,6 +146,21 @@ class UserUpdate(BaseModel):
 # [API 4] 회원 정보 수정 (PATCH /practice_api/users/{user_id})
 # 담당: 팀원4 / 브랜치: feature/users-update
 # ▼ 이 아래에 API 4 코드를 붙여 넣으세요 ▼
+@router.patch("/users/{user_id}", response_model=UserResponse)
+def update_user(user_id: int, body: UserUpdate):
+    user = find_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
+ 
+    update_data = body.model_dump(exclude_none=True)  # 입력된 항목만 꺼내기
+    if not update_data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="수정할 항목을 1개 이상 입력해주세요.")
+ 
+    if "email" in update_data and is_email_taken(update_data["email"], exclude_id=user_id):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="이미 사용 중인 이메일입니다.")
+ 
+    user.update(update_data)
+    return user
 
 
 # ▲ API 4 작성 구역 끝 ▲
