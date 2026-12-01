@@ -174,6 +174,15 @@ def update_user(user_id: int, body: UserUpdate):
 # [API 5] 회원 삭제 (DELETE /practice_api/users/{user_id})
 # 담당: 팀원5 / 브랜치: feature/users-delete
 # ▼ 이 아래에 API 5 코드를 붙여 넣으세요 ▼
+
+@router.delete("/users/{user_id}")
+def delete_user(user_id: int):
+    user = find_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
+    user_list.remove(user)
+    return {"message": f"{user_id}번 회원이 삭제되었습니다."}
+
 @router.delete("/users/{user_id}", response_model=UserResponse)
 def delete_user(user_id: int):
     user = find_user(user_id)
@@ -184,6 +193,5 @@ def delete_user(user_id: int):
         )
     user_list.remove(user)
     return user
-
 
 # ▲ API 5 작성 구역 끝 ▲
