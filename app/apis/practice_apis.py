@@ -174,7 +174,7 @@ def update_user(user_id: int, body: UserUpdate):
 # [API 5] 회원 삭제 (DELETE /practice_api/users/{user_id})
 # 담당: 팀원5 / 브랜치: feature/users-delete
 # ▼ 이 아래에 API 5 코드를 붙여 넣으세요 ▼
-feature/users-delete
+
 @router.delete("/users/{user_id}")
 def delete_user(user_id: int):
     user = find_user(user_id)
@@ -193,7 +193,5 @@ def delete_user(user_id: int):
         )
     user_list.remove(user)
     return user
-
-main
 
 # ▲ API 5 작성 구역 끝 ▲
