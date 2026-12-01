@@ -128,8 +128,12 @@ class UserUpdate(BaseModel):
 # [API 2] 특정 회원 조회 (GET /practice_api/users/{user_id})
 # 담당: 팀원2 / 브랜치: feature/users-detail
 # ▼ 이 아래에 API 2 코드를 붙여 넣으세요 ▼
-
-
+@router.get("/users/{user_id}", response_model=UserResponse)
+def get_user(user_id: int):
+    user = find_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
+    return user
 # ▲ API 2 작성 구역 끝 ▲
 
 
@@ -146,6 +150,21 @@ class UserUpdate(BaseModel):
 # [API 4] 회원 정보 수정 (PATCH /practice_api/users/{user_id})
 # 담당: 팀원4 / 브랜치: feature/users-update
 # ▼ 이 아래에 API 4 코드를 붙여 넣으세요 ▼
+@router.patch("/users/{user_id}", response_model=UserResponse)
+def update_user(user_id: int, body: UserUpdate):
+    user = find_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
+ 
+    update_data = body.model_dump(exclude_none=True)  # 입력된 항목만 꺼내기
+    if not update_data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="수정할 항목을 1개 이상 입력해주세요.")
+ 
+    if "email" in update_data and is_email_taken(update_data["email"], exclude_id=user_id):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="이미 사용 중인 이메일입니다.")
+ 
+    user.update(update_data)
+    return user
 
 
 # ▲ API 4 작성 구역 끝 ▲
@@ -155,6 +174,7 @@ class UserUpdate(BaseModel):
 # [API 5] 회원 삭제 (DELETE /practice_api/users/{user_id})
 # 담당: 팀원5 / 브랜치: feature/users-delete
 # ▼ 이 아래에 API 5 코드를 붙여 넣으세요 ▼
+feature/users-delete
 @router.delete("/users/{user_id}")
 def delete_user(user_id: int):
     user = find_user(user_id)
@@ -162,5 +182,18 @@ def delete_user(user_id: int):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
     user_list.remove(user)
     return {"message": f"{user_id}번 회원이 삭제되었습니다."}
+
+@router.delete("/users/{user_id}", response_model=UserResponse)
+def delete_user(user_id: int):
+    user = find_user(user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"id가 {user_id}인 회원을 찾을 수 없습니다.",
+        )
+    user_list.remove(user)
+    return user
+
+main
 
 # ▲ API 5 작성 구역 끝 ▲
