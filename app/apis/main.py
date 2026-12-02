@@ -43,3 +43,15 @@ async def catch_all(path: str):
 
         raise HTTPException(status_code=404)
     return FileResponse(BASE_DIR / "static" / "index.html")
+
+from fastapi import FastAPI
+
+from app.apis.practice_apis import router as practice_router
+
+app = FastAPI()
+
+app.include_router(practice_router)
+
+@app.get("/")
+def root():
+    return {"message": "서버가 정상 동작 중입니다. /docs 에서 API를 확인하세요."}
