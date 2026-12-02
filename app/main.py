@@ -4,7 +4,6 @@ from app.apis.practice_apis import router as practice_router
 
 app = FastAPI(title="Pneumonia Backoffice API", version="0.1.0")
 
-# practice_apis.py 의 라우터를 앱에 추가
 app.include_router(practice_router)
 
 
