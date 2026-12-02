@@ -1,6 +1,3 @@
-# app/apis/practice_apis.py
-# [뼈대] 팀장이 feature/practice-setup 브랜치에서 먼저 병합하는 파일
-# 공통 코드(데이터, 검증 함수, 모델, router)만 들어 있고, API는 각자 아래 구역에 작성
 import re
 from typing import Optional
 
@@ -33,10 +30,6 @@ user_list = [
     },
 ]
 
-
-# ---------------------------------------------------------------
-# 검증 규칙 (회원 추가 / 수정에서 함께 사용)
-# ---------------------------------------------------------------
 EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 UPPERCASE_PATTERN = re.compile(r"[A-Z]")
 SPECIAL_CHAR_PATTERN = re.compile(r"[^A-Za-z0-9]")
@@ -71,11 +64,7 @@ def is_email_taken(email: str, exclude_id: Optional[int] = None) -> bool:
     return any(u["email"] == email and u["id"] != exclude_id for u in user_list)
 
 
-# ---------------------------------------------------------------
-# 요청 / 응답 모델
-# ---------------------------------------------------------------
 class UserResponse(BaseModel):
-    """조회 결과로 돌려주는 형식 (비밀번호는 절대 응답에 넣지 않음)"""
     id: int
     name: str
     age: int
@@ -115,65 +104,46 @@ class UserUpdate(BaseModel):
         return v if v is None else check_password(v)
 
 
-# ===============================================================
-# [API 1] 전체 회원 조회 (GET /practice_api/users)
-# 담당: 팀원1(팀장) / 브랜치: feature/users-list
-# ▼ 이 아래에 API 1 코드를 붙여 넣으세요 ▼
+@router.get("/users", response_model=list[UserResponse])
+def get_users():
+    return user_list
 
 
-# ▲ API 1 작성 구역 끝 ▲
-
-
-# ===============================================================
-# [API 2] 특정 회원 조회 (GET /practice_api/users/{user_id})
-# 담당: 팀원2 / 브랜치: feature/users-detail
-# ▼ 이 아래에 API 2 코드를 붙여 넣으세요 ▼
 @router.get("/users/{user_id}", response_model=UserResponse)
 def get_user(user_id: int):
     user = find_user(user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
     return user
-# ▲ API 2 작성 구역 끝 ▲
 
 
-# ===============================================================
-# [API 3] 회원 추가 (POST /practice_api/users)
-# 담당: 팀원3 / 브랜치: feature/users-create
-# ▼ 이 아래에 API 3 코드를 붙여 넣으세요 ▼
+@router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def create_user(body: UserCreate):
+    if is_email_taken(body.email):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="이미 사용 중인 이메일입니다.")
+
+    new_id = max((u["id"] for u in user_list), default=0) + 1
+    new_user = {"id": new_id, **body.model_dump()}
+    user_list.append(new_user)
+    return new_user
 
 
-# ▲ API 3 작성 구역 끝 ▲
-
-
-# ===============================================================
-# [API 4] 회원 정보 수정 (PATCH /practice_api/users/{user_id})
-# 담당: 팀원4 / 브랜치: feature/users-update
-# ▼ 이 아래에 API 4 코드를 붙여 넣으세요 ▼
 @router.patch("/users/{user_id}", response_model=UserResponse)
 def update_user(user_id: int, body: UserUpdate):
     user = find_user(user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
- 
-    update_data = body.model_dump(exclude_none=True)  # 입력된 항목만 꺼내기
+
+    update_data = body.model_dump(exclude_none=True)
     if not update_data:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="수정할 항목을 1개 이상 입력해주세요.")
- 
+
     if "email" in update_data and is_email_taken(update_data["email"], exclude_id=user_id):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="이미 사용 중인 이메일입니다.")
- 
+
     user.update(update_data)
     return user
 
-
-# ▲ API 4 작성 구역 끝 ▲
-
-
-# ===============================================================
-# [API 5] 회원 삭제 (DELETE /practice_api/users/{user_id})
-# 담당: 팀원5 / 브랜치: feature/users-delete
-# ▼ 이 아래에 API 5 코드를 붙여 넣으세요 ▼
 
 @router.delete("/users/{user_id}")
 def delete_user(user_id: int):
@@ -182,16 +152,3 @@ def delete_user(user_id: int):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 id의 회원을 찾을 수 없습니다.")
     user_list.remove(user)
     return {"message": f"{user_id}번 회원이 삭제되었습니다."}
-
-@router.delete("/users/{user_id}", response_model=UserResponse)
-def delete_user(user_id: int):
-    user = find_user(user_id)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"id가 {user_id}인 회원을 찾을 수 없습니다.",
-        )
-    user_list.remove(user)
-    return user
-
-# ▲ API 5 작성 구역 끝 ▲
