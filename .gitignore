@@ -25,3 +25,4 @@ envs/
 .venv/
 __pycache__/
 *.pyc
+*.db

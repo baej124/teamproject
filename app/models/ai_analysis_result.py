@@ -17,7 +17,7 @@ from decimal import Decimal
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.db.models import Base
+from app.core.db.databases import Base
 
 
 class AiAnalysisResult(Base):
