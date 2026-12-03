@@ -12,7 +12,7 @@
 # from app.models.ai_analysis_result import AiAnalysisResult  # noqa: F401
 
 # [팀원4] xray_images
-# from app.models.xray_image import XrayImage  # noqa: F401
+from app.models.xray_image import XrayImage  # noqa: F401
 
 # [팀원5] medical_records
 # from app.models.medical_record import MedicalRecord  # noqa: F401
