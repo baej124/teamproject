@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     DB_HOST: str = "localhost"
     DB_PORT: str = "3306"
     DB_NAME: str = "ai_health"
+    DATABASE_URL: str | None = None
 
     model_config = {
         "env_file": ".env",
