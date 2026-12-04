@@ -78,5 +78,7 @@ class LoginResponse(TokenResponse):
 # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+class RoleUpdateRequest(BaseModel):
+    """[권한 변경] 요청 양식"""
+    role: Role                                         # PENDING / STAFF / ADMIN
 # ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲
