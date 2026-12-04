@@ -18,7 +18,23 @@ router = APIRouter(prefix="/api/v1/users", tags=["users"])
 # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+@router.patch("/me", response_model=schemas.MyPageResponse, summary="회원 정보 수정")
+async def update_my_info(
+    data: schemas.UserUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    service: UserService = Depends(get_user_service),
+):
+    return await service.update_me(current_user, data)
 
+
+@router.patch("/me/password", response_model=schemas.MessageResponse, summary="비밀번호 변경")
+async def change_my_password(
+    data: schemas.PasswordChangeRequest,
+    current_user: User = Depends(get_current_user),
+    service: UserService = Depends(get_user_service),
+):
+    await service.change_password(current_user, data)
+    return {"detail": "비밀번호가 변경되었습니다."}
 # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼

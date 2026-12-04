@@ -43,7 +43,29 @@ class UserService:
     # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def update_me(self, user: User, data: "schemas.UserUpdateRequest") -> User:
+        """[회원 정보 수정] 보낸 항목만 바꾸기"""
+        changes = data.model_dump(exclude_unset=True, exclude_none=True)  # 입력한 항목만 꺼내기
+        if not changes:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "수정할 항목을 1개 이상 입력해 주세요.")
 
+        new_phone = changes.get("phone_number")
+        if new_phone and new_phone != user.phone_number and await self.repo.get_by_phone(new_phone):
+            raise HTTPException(status.HTTP_409_CONFLICT, "이미 등록된 휴대폰 번호입니다.")
+
+        for field, value in changes.items():
+            setattr(user, field, value)
+        return await self.repo.save(user)
+
+    async def change_password(self, user: User, data: "schemas.PasswordChangeRequest") -> None:
+        """[비밀번호 변경] 기존 비밀번호 확인 → 새 비밀번호 해시해서 저장"""
+        if not verify_password(data.old_password, user.hashed_password):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "기존 비밀번호가 일치하지 않습니다.")
+        if data.old_password == data.new_password:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "새 비밀번호가 기존 비밀번호와 같습니다.")
+
+        user.hashed_password = hash_password(data.new_password)
+        await self.repo.save(user)
     # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
