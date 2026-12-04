@@ -1,0 +1,15 @@
+# 가상환경 (각자 컴퓨터에서 만듦)
+.venv/
+
+# 비밀 설정 (각자 .env.example을 복사해서 만듦)
+.env
+
+# SQLite DB (각자 alembic upgrade head로 만듦)
+*.db
+
+# 파이썬 캐시
+__pycache__/
+*.pyc
+
+# 맥 시스템 파일
+.DS_Store
