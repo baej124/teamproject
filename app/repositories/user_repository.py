@@ -31,6 +31,11 @@ class UserRepository:
         return user
 
     # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    
+    async def delete(self, user: User) -> None:
+        """[회원 탈퇴] 유저를 DB 에서 즉시 삭제"""
+        await self.db.delete(user)
+        await self.db.commit()
 
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
