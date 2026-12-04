@@ -9,9 +9,10 @@ from app.core.config import settings
 if settings.DATABASE_URL:
     DATABASE_URL = settings.DATABASE_URL
 else:
-    DATABASE_PREFIX = "mysql+asyncmy://"
-    DATABASE_URI = f"{settings.DB_USER}:{settings.DB_PASSWORD}@{settings.DB_HOST}:{settings.DB_PORT}/{settings.DB_NAME}"
-    DATABASE_URL = f"{DATABASE_PREFIX}{DATABASE_URI}"
+    DATABASE_URL = "sqlite+aiosqlite:///./ai_health.db"
+    # DATABASE_URI = f"{settings.DB_USER}:{settings.DB_PASSWORD}@{settings.DB_HOST}:{settings.DB_PORT}/{settings.DB_NAME}"
+    # DATABASE_URL = f"{DATABASE_PREFIX}{DATABASE_URI}"
+
 
 # 비동기 엔진 생성
 async_engine = create_async_engine(DATABASE_URL, echo=False, future=True)
@@ -34,3 +35,6 @@ if DATABASE_URL.startswith("sqlite"):
 async def async_get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as db:
         yield db
+
+
+
