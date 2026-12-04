@@ -3,7 +3,7 @@
 # ★ 모델 파일의 Base 는 from app.core.db.databases import Base 로 가져와요.
 
 # [팀원1 · 팀장] users
-# from app.models.user import User  # noqa: F401
+from app.models.user import User  # noqa: F401
 
 # [팀원2] patients
 from app.models.patient import Patient  # noqa: F401
