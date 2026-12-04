@@ -4,6 +4,14 @@ from app.apis.practice_apis import router as practice_router
 
 app = FastAPI(title="Pneumonia Backoffice API", version="0.1.0")
 
+# ---- [5일차 추가] User API 라우터 연결 ----
+from app.apis.auth_apis import router as auth_router
+from app.apis.user_apis import router as user_router
+ 
+app.include_router(auth_router)
+app.include_router(user_router)
+
+
 app.include_router(practice_router)
 
 
