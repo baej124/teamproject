@@ -69,5 +69,16 @@ class UserService:
     # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+    async def list_users(self, search: str | None, department: Department | None) -> list[User]:
+        """[회원 목록] 조건에 맞는 회원 찾기"""
+        return await self.repo.search(search, department)
+    
+    async def change_role(self, user_id: int, role: Role) -> User:
+        """[권한 변경] 대상 회원의 권한 바꾸기"""
+        user = await self.repo.get_by_id(user_id)
+        if user is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "회원을 찾을 수 없습니다.")
+        user.role = role
+        return await self.repo.save(user)
+    
     # ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲
