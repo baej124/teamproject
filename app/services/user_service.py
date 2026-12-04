@@ -40,6 +40,12 @@ class UserService:
 
     # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
 
+    async def get_user_for_refresh(self, user_id: int) -> User:
+        """[토큰 재발급] refresh 토큰 주인이 아직 있고 활성 상태인지 확인"""
+        user = await self.repo.get_by_id(user_id)
+        if user is None or not user.is_active:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "다시 로그인해 주세요.")
+        return user
     # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
