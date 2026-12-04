@@ -34,3 +34,6 @@ if DATABASE_URL.startswith("sqlite"):
 async def async_get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as db:
         yield db
+
+
+
