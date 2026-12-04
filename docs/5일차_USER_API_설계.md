@@ -176,5 +176,216 @@
 ---
 
 <!-- ▼▼▼ [팀원5] 작성 구역 시작: 이 줄과 '끝' 줄 사이에만 붙여 넣기 ▼▼▼ -->
+## 5. 회원 목록 조회 · 권한 변경 (어드민) (팀원5)
+
+### 9. 회원 목록 조회 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 회원 목록 조회 API |
+| 요구사항 ID | REQ-USER-004 |
+| 설명 | 관리자가 전체 회원을 목록으로 조회한다. 이메일·이름 검색과 부서 필터를 지원한다. |
+| 엔드포인트(Endpoint) | `/api/v1/users` |
+| 메서드(Method) | `GET` |
+| 인증 필요 여부 | Y (ADMIN 만) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | Bearer {access_token} | 로그인 시 받은 access 토큰 |
+
+**본문 필드**
+
+요청 본문을 사용하지 않음
+
+**쿼리 파라미터**
+
+| 쿼리 파라미터명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| search | string | N | 이메일 또는 이름에 포함된 검색어 |
+| department | string | N | 부서 필터: MEDICAL / DEV / RESEARCH |
+
+#### 3) 응답(Response)
+
+**성공: 200 OK**
+
+```json
+[
+  {
+    "id": 1,
+    "email": "hong@example.com",
+    "name": "홍길동",
+    "department": "MEDICAL",
+    "gender": "M",
+    "phone_number": "010-1234-5678",
+    "role": "PENDING",
+    "is_active": true
+  }
+]
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 회원 고유 ID |
+| email | string | 이메일 |
+| name | string | 이름 |
+| department | string | 부서 (MEDICAL / DEV / RESEARCH) |
+| gender | string | 성별 (M / F) |
+| phone_number | string | 휴대폰 번호 |
+| role | string | 권한 (PENDING / STAFF / ADMIN) |
+| is_active | boolean | 계정 활성화 여부 |
+
+**실패**
+
+- 401 Unauthorized: access 토큰이 없거나, 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+- 403 Forbidden: 로그인한 유저가 ADMIN 이 아닌 경우
+
+```json
+{
+  "detail": "관리자만 접근할 수 있습니다."
+}
+```
+
+- 422 Unprocessable Entity: 필수 값 누락 또는 입력 형식 오류
+
+```json
+{
+  "detail": [
+    {
+      "loc": [
+        "body",
+        "email"
+      ],
+      "msg": "Field required",
+      "type": "missing"
+    }
+  ]
+}
+```
+
+#### 4) 비고
+
+- 요구사항의 조회 항목에 `role` 을 추가 (권한 변경 화면에서 현재 권한 확인용)
+- 예: `/api/v1/users?search=hong&department=MEDICAL`
+
+### 10. 회원 권한 변경 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 회원 권한 변경 API |
+| 요구사항 ID | REQ-USER-005 |
+| 설명 | 관리자가 선택한 회원 1명의 권한을 변경한다. |
+| 엔드포인트(Endpoint) | `/api/v1/users/{user_id}/role` |
+| 메서드(Method) | `PATCH` |
+| 인증 필요 여부 | Y (ADMIN 만) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | Bearer {access_token} | 로그인 시 받은 access 토큰 |
+| Content-Type | application/json | 요청 본문 형식 |
+
+**본문 필드**
+
+| 파라미터명 | 타입 | 필수 (Y / N) | 설명 |
+| --- | --- | --- | --- |
+| role | string | Y | PENDING(대기자) / STAFF(스태프) / ADMIN(어드민) |
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 200 OK**
+
+```json
+{
+  "id": 1,
+  "email": "hong@example.com",
+  "name": "홍길동",
+  "department": "MEDICAL",
+  "gender": "M",
+  "phone_number": "010-1234-5678",
+  "role": "STAFF",
+  "is_active": true
+}
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 회원 고유 ID |
+| email | string | 이메일 |
+| name | string | 이름 |
+| department | string | 부서 (MEDICAL / DEV / RESEARCH) |
+| gender | string | 성별 (M / F) |
+| phone_number | string | 휴대폰 번호 |
+| role | string | 권한 (PENDING / STAFF / ADMIN) |
+| is_active | boolean | 계정 활성화 여부 |
+
+**실패**
+
+- 404 Not Found: 없는 user_id
+
+```json
+{
+  "detail": "회원을 찾을 수 없습니다."
+}
+```
+
+- 401 Unauthorized: access 토큰이 없거나, 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+- 403 Forbidden: 로그인한 유저가 ADMIN 이 아닌 경우
+
+```json
+{
+  "detail": "관리자만 접근할 수 있습니다."
+}
+```
+
+- 422 Unprocessable Entity: 필수 값 누락 또는 입력 형식 오류
+
+```json
+{
+  "detail": [
+    {
+      "loc": [
+        "body",
+        "email"
+      ],
+      "msg": "Field required",
+      "type": "missing"
+    }
+  ]
+}
+```
+
+#### 4) 비고
+
+- 경로 파라미터 `user_id`: 권한을 바꿀 회원의 ID
+- 한 번에 1명씩 변경 (여러 명은 여러 번 요청)
 
 <!-- ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲ -->
