@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "aiosqlite>=0.22.1",
     "alembic>=1.18.4",
+    "asyncmy>=0.2.18",
     "cryptography>=46.0.6",
     "fastapi[standard]>=0.135.3",
     "pydantic-settings>=2.13.1",
