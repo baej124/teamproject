@@ -165,6 +165,23 @@
 
 <!-- ▼▼▼ [팀원3] 작성 구역 시작: 이 줄과 '끝' 줄 사이에만 붙여 넣기 ▼▼▼ -->
 
+
+### NFR-USER-001. access 토큰 재발급 (`POST /api/v1/auth/token/refresh`)
+- **인증/권한**: `refresh_token` 쿠키 필수 (로그인 시 발급된 `refresh` 타입 JWT 검증)
+- **요청**: 쿠키 `refresh_token`
+- **처리 로직**:
+  1. `refresh_token` 쿠키 존재 여부 확인 (없으면 `401` `"다시 로그인해 주세요."`)
+  2. `decode_token(refresh_token, expected_type="refresh")`로 토큰 검증 및 `user_id` 추출
+  3. `UserService.get_user_for_refresh(user_id)`로 사용자 존재 및 `is_active` 확인 (비활성/미존재 시 `401` `"다시 로그인해 주세요."`)
+  4. `make_token_response(user.id)`로 새 `access_token` 발급
+- **응답**: `200 OK` (`TokenResponse`) / 실패 시 `401 Unauthorized`
+
+### REQ-USER-003. 로그아웃 (`POST /api/v1/auth/logout`)
+- **인증/권한**: 로그인 유저 (`get_current_user` 필수)
+- **처리 로직**:
+  1. `response.delete_cookie(REFRESH_COOKIE_NAME)`으로 `refresh_token` 쿠키 삭제
+  2. 로그아웃 완료 메시지 반환
+- **응답**: `200 OK` (`{"detail": "로그아웃되었습니다."}`)
 <!-- ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲ -->
 
 ---
