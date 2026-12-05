@@ -70,24 +70,31 @@ class LoginResponse(TokenResponse):
 # ▲▲▲ [팀원1 · 팀장] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
 class SignupRequest(BaseModel):
     """[회원가입] 요청 양식"""
-
-    email: EmailStr  # 이메일 형식 자동 검사
+    email: EmailStr                                    # 이메일 형식 자동 검사
     password: str = Field(min_length=8, max_length=64)
     name: str = Field(min_length=1, max_length=20)
-    department: Department  # MEDICAL / DEV / RESEARCH
-    gender: Gender  # M / F
+    department: Department                             # MEDICAL / DEV / RESEARCH
+    gender: Gender                                     # M / F
     phone_number: str = Field(min_length=9, max_length=20)
-
-
 # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+class UserUpdateRequest(BaseModel):
+    """[회원 정보 수정] 요청 양식: 보낸 항목만 수정 (Partial)"""
+    department: Department | None = None
+    phone_number: str | None = Field(default=None, min_length=9, max_length=20)
 
+
+class PasswordChangeRequest(BaseModel):
+    """[비밀번호 변경] 요청 양식"""
+    old_password: str
+    new_password: str = Field(min_length=8, max_length=64)
 # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+class RoleUpdateRequest(BaseModel):
+    """[권한 변경] 요청 양식"""
+    role: Role                                         # PENDING / STAFF / ADMIN
 # ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲

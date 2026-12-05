@@ -159,6 +159,227 @@
 
 <!-- ▼▼▼ [팀원2] 작성 구역 시작: 이 줄과 '끝' 줄 사이에만 붙여 넣기 ▼▼▼ -->
 
+## 2. 회원가입 · 마이페이지 조회 · 회원 탈퇴 (팀원2)
+
+### 2. 회원가입 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 회원가입 API |
+| 요구사항 ID | REQ-USER-001 |
+| 설명 | 사내 의료진·개발진·연구진이 서비스 이용을 위해 회원가입한다. |
+| 엔드포인트(Endpoint) | `/api/v1/users/signup` |
+| 메서드(Method) | `POST` |
+| 인증 필요 여부 | N |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Content-Type | application/json | 요청 본문 형식 |
+
+**본문 필드**
+
+| 파라미터명 | 타입 | 필수 (Y / N) | 설명 |
+| --- | --- | --- | --- |
+| email | string | Y | 이메일 (형식 검사, 중복 불가) |
+| password | string | Y | 비밀번호 (8~64자) |
+| name | string | Y | 이름 (1~20자) |
+| department | string | Y | 부서: MEDICAL / DEV / RESEARCH |
+| gender | string | Y | 성별: M / F |
+| phone_number | string | Y | 휴대폰 번호 (중복 불가) |
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 201 Created**
+
+```json
+{
+  "id": 1,
+  "email": "hong@example.com",
+  "name": "홍길동",
+  "department": "MEDICAL",
+  "gender": "M",
+  "phone_number": "010-1234-5678",
+  "role": "PENDING",
+  "is_active": true
+}
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 회원 고유 ID |
+| email | string | 이메일 |
+| name | string | 이름 |
+| department | string | 부서 (MEDICAL / DEV / RESEARCH) |
+| gender | string | 성별 (M / F) |
+| phone_number | string | 휴대폰 번호 |
+| role | string | 권한 (PENDING / STAFF / ADMIN) |
+| is_active | boolean | 계정 활성화 여부 |
+
+**실패**
+
+- 409 Conflict: 이메일 중복 (휴대폰 번호 중복이면 "이미 등록된 휴대폰 번호입니다.")
+
+```json
+{
+  "detail": "이미 가입된 이메일입니다."
+}
+```
+
+- 422 Unprocessable Entity: 필수 값 누락 또는 입력 형식 오류
+
+```json
+{
+  "detail": [
+    {
+      "loc": [
+        "body",
+        "email"
+      ],
+      "msg": "Field required",
+      "type": "missing"
+    }
+  ]
+}
+```
+
+#### 4) 비고
+
+- 가입 직후 권한은 `PENDING`(대기자), `is_active` 는 `true`
+- 비밀번호는 Argon2 로 해시해서 저장 (평문 저장 금지)
+
+### 3. 마이페이지 조회 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 마이페이지 조회 API |
+| 요구사항 ID | REQ-USER-006 |
+| 설명 | 로그인한 유저가 본인 정보를 조회한다. |
+| 엔드포인트(Endpoint) | `/api/v1/users/me` |
+| 메서드(Method) | `GET` |
+| 인증 필요 여부 | Y (모든 로그인 유저) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | Bearer {access_token} | 로그인 시 받은 access 토큰 |
+
+**본문 필드**
+
+요청 본문을 사용하지 않음
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 200 OK**
+
+```json
+{
+  "name": "홍길동",
+  "email": "hong@example.com",
+  "department": "MEDICAL",
+  "gender": "M",
+  "phone_number": "010-1234-5678",
+  "role": "STAFF"
+}
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| name | string | 이름 |
+| email | string | 이메일 |
+| department | string | 부서 (MEDICAL / DEV / RESEARCH) |
+| gender | string | 성별 (M / F) |
+| phone_number | string | 휴대폰 번호 |
+| role | string | 권한 (PENDING / STAFF / ADMIN) |
+
+**실패**
+
+- 401 Unauthorized: access 토큰이 없거나, 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+#### 4) 비고
+
+- 대기자(PENDING)도 조회 가능
+
+### 4. 회원 탈퇴 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 회원 탈퇴 API |
+| 요구사항 ID | REQ-USER-009 |
+| 설명 | 로그인한 유저가 본인 계정을 탈퇴한다. |
+| 엔드포인트(Endpoint) | `/api/v1/users/me` |
+| 메서드(Method) | `DELETE` |
+| 인증 필요 여부 | Y (모든 로그인 유저) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | Bearer {access_token} | 로그인 시 받은 access 토큰 |
+
+**본문 필드**
+
+요청 본문을 사용하지 않음
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 204 No Content**
+
+응답 본문 없음
+
+**응답 Headers**
+
+| Key | 예시 값 | 설명 |
+| --- | --- | --- |
+| Set-Cookie | `refresh_token=""; Max-Age=0` | refresh 토큰 쿠키 삭제 |
+
+**실패**
+
+- 401 Unauthorized: access 토큰이 없거나, 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+#### 4) 비고
+
+- 회원 정보는 DB 에서 즉시 삭제 (하드 삭제)
+- 이 유저가 올린 X-ray 이미지 기록은 남고 `uploader_id` 만 NULL 로 바뀜 (FK `ON DELETE SET NULL`)
+
 <!-- ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲ -->
 
 ---
