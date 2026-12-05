@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>회원 관리 · AI 폐렴 진단 지원 시스템</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/common.js"></script>
+</head>
+<body>
+  <header id="app-header" class="app-header"></header>
+  <main class="container wide">
+    <div class="card">
+      <h1>회원 관리</h1>
+
+      <!-- 검색: GET /api/v1/users?search=&department= (팀원5) -->
+      <form id="search-form" class="toolbar">
+        <div class="field">
+          <label for="search">이메일 또는 이름</label>
+          <input id="search" placeholder="검색어">
+        </div>
+        <div class="field">
+          <label for="department">부서</label>
+          <select id="department"></select>
+        </div>
+        <button class="btn btn-primary" type="submit">검색</button>
+        <button class="btn btn-light" type="button" id="reset-btn">초기화</button>
+      </form>
+      <p id="msg" class="message" hidden></p>
+      <p class="muted" id="count"></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>이메일</th><th>이름</th><th>부서</th><th>성별</th>
+              <th>전화번호</th><th>계정</th><th>권한 (변경: PATCH /users/{id}/role)</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let me = null;
+
+    // 권한 칸: 드롭다운 + 저장 버튼 (값을 바꿔야 저장 버튼이 켜져요)
+    function roleCell(user) {
+      const select = el("select", { "aria-label": `${user.email} 권한` });
+      fillSelect(select, LABEL.role, user.role);
+      const save = el("button", { class: "btn btn-primary btn-sm", type: "button", disabled: true }, "저장");
+      select.addEventListener("change", () => { save.disabled = select.value === user.role; });
+      save.addEventListener("click", async () => {
+        const isMe = user.id === me.id;
+        if (isMe && select.value !== "ADMIN" &&
+            !confirm("내 권한을 낮추면 회원 관리 화면에 다시 들어올 수 없어요. 계속할까요?")) return;
+        try {
+          const updated = await api(`/users/${user.id}/role`, { method: "PATCH", body: { role: select.value } });
+          user.role = updated.role;
+          save.disabled = true;
+          showMessage("msg", `${updated.name}님의 권한을 '${LABEL.role[updated.role]}'(으)로 바꿨어요.`, "success");
+          if (isMe && updated.role !== "ADMIN") location.href = "/home";
+        } catch (e) {
+          showMessage("msg", e.message, "error");
+        }
+      });
+      return el("td", {}, el("div", { class: "role-cell" }, select, save));
+    }
+
+    function renderRows(users) {
+      document.getElementById("count").textContent = `총 ${users.length}명`;
+      const tbody = document.getElementById("rows");
+      if (users.length === 0) {
+        tbody.replaceChildren(el("tr", {}, el("td", { colspan: 8, class: "empty" }, "조건에 맞는 회원이 없어요.")));
+        return;
+      }
+      tbody.replaceChildren(...users.map((u) => el("tr", {},
+        el("td", {}, u.id),
+        el("td", {}, u.email),
+        el("td", {}, u.name),
+        el("td", {}, LABEL.department[u.department]),
+        el("td", {}, LABEL.gender[u.gender]),
+        el("td", {}, u.phone_number),
+        el("td", {}, el("span", { class: u.is_active ? "badge on" : "badge off" }, u.is_active ? "활성" : "비활성")),
+        roleCell(u),
+      )));
+    }
+
+    async function loadUsers() {
+      const params = new URLSearchParams();
+      const search = document.getElementById("search").value.trim();
+      const department = document.getElementById("department").value;
+      if (search) params.set("search", search);
+      if (department) params.set("department", department);
+      const query = params.toString();
+      try {
+        renderRows(await api(`/users${query ? "?" + query : ""}`));
+      } catch (e) {
+        showMessage("msg", e.message, "error");
+      }
+    }
+
+    document.getElementById("search-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      showMessage("msg", "");
+      loadUsers();
+    });
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      document.getElementById("search").value = "";
+      document.getElementById("department").value = "";
+      showMessage("msg", "");
+      loadUsers();
+    });
+
+    (async () => {
+      me = await requireLogin();
+      if (!me) return;
+      renderHeader(me, "users");
+      fillSelect(document.getElementById("department"), LABEL.department, "", "전체");
+      if (me.role !== "ADMIN") {          // 화면에서도 막고, 서버(require_admin)에서도 403 으로 막아요
+        document.getElementById("search-form").hidden = true;
+        showMessage("msg", "관리자만 접근할 수 있어요.", "error");
+        return;
+      }
+      loadUsers();
+    })();
+  </script>
+</body>
+</html>

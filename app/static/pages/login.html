@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로그인 · AI 폐렴 진단 지원 시스템</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/common.js"></script>
+</head>
+<body>
+  <!-- 로그인 화면: POST /api/v1/auth/login (팀원1) -->
+  <div class="auth-wrap">
+    <span class="logo">AI Health</span>
+    <div class="card">
+      <h1>로그인</h1>
+      <form id="login-form">
+        <label for="email">이메일</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">비밀번호</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-primary btn-block" type="submit">로그인</button>
+        <p id="msg" class="message" hidden></p>
+      </form>
+      <p class="auth-footer muted">계정이 없나요? <a href="/signup">회원가입</a></p>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showMessage("msg", "");
+      try {
+        const data = await api("/auth/login", {
+          method: "POST", auth: false,
+          body: {
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value,
+          },
+        });
+        Auth.set(data.access_token);      // access 토큰 보관 (refresh 토큰은 브라우저가 쿠키로 자동 보관)
+        location.href = "/home";
+      } catch (e) {
+        showMessage("msg", e.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

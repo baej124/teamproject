@@ -1,0 +1,103 @@
+/* app/static/css/style.css  →  모든 화면 공통 디자인 */
+:root {
+  --blue: #2b8fd6; --blue-dark: #1f73b0; --green: #2fbf71; --green-dark: #24a05e;
+  --red: #d64545; --text: #1f2933; --muted: #6b7785; --line: #e3e8ee;
+  --bg: #f3f6f9; --card: #ffffff; --radius: 10px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  font-size: 15px; line-height: 1.5;
+}
+a { color: var(--blue); text-decoration: none; }
+
+/* ---------- 상단 메뉴 ---------- */
+.app-header { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+.header-inner { max-width: 1100px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 32px; }
+.logo { font-size: 22px; font-weight: 800; color: var(--blue); }
+.nav { display: flex; gap: 6px; flex: 1; }
+.nav-link { color: var(--text); padding: 8px 14px; border-radius: 8px; font-weight: 600; }
+.nav-link:hover { background: var(--bg); }
+.nav-link.active { color: var(--blue); background: #e8f3fb; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.user-chip { background: #eef2f6; color: var(--text); padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+
+/* ---------- 본문 카드 ---------- */
+.container { max-width: 560px; margin: 32px auto; padding: 0 16px; }
+.container.wide { max-width: 1100px; }
+.card { background: var(--card); border-radius: var(--radius); padding: 32px; box-shadow: 0 1px 3px rgba(16, 24, 40, .06); margin-bottom: 20px; }
+.card h1 { font-size: 24px; margin: 0 0 20px; }
+.card h2 { font-size: 18px; margin: 0 0 16px; }
+.section + .section { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 28px; }
+.muted { color: var(--muted); }
+
+/* 정보 목록 (마이페이지) */
+.info-list { display: grid; grid-template-columns: 90px 1fr; row-gap: 10px; margin: 0; }
+.info-list dt { font-weight: 700; }
+.info-list dd { margin: 0; }
+
+/* ---------- 입력 ---------- */
+label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 14px; }
+input, select {
+  width: 100%; padding: 11px 12px; border: 1px solid #d3dae2; border-radius: 8px;
+  font-size: 15px; font-family: inherit; background: #fff;
+}
+input:focus, select:focus { outline: 2px solid #bfe0f6; border-color: var(--blue); }
+.row { display: flex; gap: 12px; }
+.row > * { flex: 1; }
+.radio-group { display: flex; gap: 18px; padding: 6px 0; }
+.radio-group label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; }
+.radio-group input { width: auto; }
+
+/* ---------- 버튼 ---------- */
+.btn {
+  display: inline-block; border: none; border-radius: 8px; padding: 11px 18px;
+  font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-block { width: 100%; margin-top: 20px; }
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--blue-dark); }
+.btn-success { background: var(--green); color: #fff; }
+.btn-success:hover:not(:disabled) { background: var(--green-dark); }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-light { background: #eef2f6; color: var(--text); }
+.btn-outline-danger { background: #fff; color: var(--red); border: 1.5px solid var(--red); padding: 8px 16px; border-radius: 999px; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+
+/* ---------- 메시지 ---------- */
+.message { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+.message.success { background: #e9f8ef; color: #1c7c4a; }
+.message.error { background: #fdecec; color: #b42323; }
+.message.info { background: #e8f3fb; color: #1f5f8f; }
+
+/* ---------- 로그인/회원가입 ---------- */
+.auth-wrap { max-width: 420px; margin: 72px auto; padding: 0 16px; }
+.auth-wrap .logo { display: block; text-align: center; margin-bottom: 20px; font-size: 28px; }
+.auth-footer { text-align: center; margin-top: 18px; font-size: 14px; }
+
+/* ---------- 홈 ---------- */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.tile { display: block; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; color: var(--text); }
+.tile:hover { border-color: var(--blue); }
+.tile strong { display: block; font-size: 17px; margin-bottom: 6px; }
+.tile.disabled { opacity: .55; pointer-events: none; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.badge.PENDING { background: #fff4e0; color: #a05c00; }
+.badge.STAFF { background: #e8f3fb; color: #1f5f8f; }
+.badge.ADMIN { background: #efe9fb; color: #5b3aa8; }
+.badge.on { background: #e9f8ef; color: #1c7c4a; }
+.badge.off { background: #eef2f6; color: var(--muted); }
+
+/* ---------- 회원 관리 표 ---------- */
+.toolbar { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+.toolbar .field { flex: 1; min-width: 180px; }
+.toolbar label { margin-top: 0; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { background: #f7f9fb; font-weight: 700; color: var(--muted); }
+td select { width: auto; padding: 6px 8px; font-size: 14px; }
+.role-cell { display: flex; gap: 6px; align-items: center; }
+.empty { text-align: center; color: var(--muted); padding: 32px; }

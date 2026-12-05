@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>회원가입 · AI 폐렴 진단 지원 시스템</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/common.js"></script>
+</head>
+<body>
+  <!-- 회원가입 화면: POST /api/v1/users/signup (팀원2) -->
+  <div class="auth-wrap">
+    <span class="logo">AI Health</span>
+    <div class="card">
+      <h1>회원가입</h1>
+      <form id="signup-form">
+        <label for="email">이메일</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <div class="row">
+          <div>
+            <label for="password">비밀번호 (8자 이상)</label>
+            <input id="password" type="password" minlength="8" maxlength="64" autocomplete="new-password" required>
+          </div>
+          <div>
+            <label for="password2">비밀번호 확인</label>
+            <input id="password2" type="password" autocomplete="new-password" required>
+          </div>
+        </div>
+        <label for="name">이름</label>
+        <input id="name" maxlength="20" required>
+        <div class="row">
+          <div>
+            <label for="department">부서</label>
+            <select id="department" required></select>
+          </div>
+          <div>
+            <label>성별</label>
+            <div class="radio-group">
+              <label><input type="radio" name="gender" value="M" checked> 남성</label>
+              <label><input type="radio" name="gender" value="F"> 여성</label>
+            </div>
+          </div>
+        </div>
+        <label for="phone">전화번호</label>
+        <input id="phone" placeholder="010-1234-5678" required>
+        <button class="btn btn-primary btn-block" type="submit">가입하기</button>
+        <p id="msg" class="message" hidden></p>
+      </form>
+      <p class="auth-footer muted">이미 계정이 있나요? <a href="/login">로그인</a></p>
+    </div>
+  </div>
+
+  <script>
+    fillSelect(document.getElementById("department"), LABEL.department, "", "부서를 선택하세요");
+
+    document.getElementById("signup-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = document.getElementById("password").value;
+      if (password !== document.getElementById("password2").value) {
+        showMessage("msg", "비밀번호 확인이 일치하지 않아요.", "error");
+        return;
+      }
+      try {
+        await api("/users/signup", {
+          method: "POST", auth: false,
+          body: {
+            email: document.getElementById("email").value.trim(),
+            password,
+            name: document.getElementById("name").value.trim(),
+            department: document.getElementById("department").value,
+            gender: document.querySelector("input[name=gender]:checked").value,
+            phone_number: document.getElementById("phone").value.trim(),
+          },
+        });
+        showMessage("msg", "가입이 완료됐어요! 관리자 승인 후 모든 기능을 쓸 수 있어요. 잠시 후 로그인 화면으로 이동해요.", "success");
+        setTimeout(() => (location.href = "/login"), 1800);
+      } catch (e) {
+        showMessage("msg", e.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>

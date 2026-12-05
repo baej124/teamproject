@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>마이페이지 · AI 폐렴 진단 지원 시스템</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/common.js"></script>
+</head>
+<body>
+  <header id="app-header" class="app-header"></header>
+  <main class="container">
+    <div class="card">
+      <h1>마이페이지</h1>
+
+      <!-- 기본 정보: GET /api/v1/users/me (팀원2) -->
+      <section class="section">
+        <h2>기본 정보</h2>
+        <dl class="info-list">
+          <dt>이메일</dt><dd id="v-email"></dd>
+          <dt>이름</dt><dd id="v-name"></dd>
+          <dt>부서</dt><dd id="v-department"></dd>
+          <dt>성별</dt><dd id="v-gender"></dd>
+          <dt>전화번호</dt><dd id="v-phone"></dd>
+          <dt>권한</dt><dd><span id="v-role" class="badge"></span></dd>
+        </dl>
+      </section>
+
+      <!-- 정보 수정: PATCH /api/v1/users/me (팀원4) -->
+      <section class="section">
+        <h2>정보 수정</h2>
+        <form id="update-form">
+          <label for="department">부서</label>
+          <select id="department"></select>
+          <label for="phone">전화번호</label>
+          <input id="phone">
+          <button class="btn btn-primary btn-block" type="submit">정보 저장</button>
+          <p id="update-msg" class="message" hidden></p>
+        </form>
+      </section>
+
+      <!-- 비밀번호 변경: PATCH /api/v1/users/me/password (팀원4) -->
+      <section class="section">
+        <h2>비밀번호 변경</h2>
+        <form id="password-form">
+          <label for="old-password">현재 비밀번호</label>
+          <input id="old-password" type="password" autocomplete="current-password" required>
+          <label for="new-password">새 비밀번호 (8자 이상)</label>
+          <input id="new-password" type="password" minlength="8" maxlength="64" autocomplete="new-password" required>
+          <button class="btn btn-success btn-block" type="submit">비밀번호 변경</button>
+          <p id="password-msg" class="message" hidden></p>
+        </form>
+      </section>
+
+      <!-- 회원 탈퇴: DELETE /api/v1/users/me (팀원2) -->
+      <section class="section">
+        <h2>회원 탈퇴</h2>
+        <p class="muted">탈퇴하면 계정 정보가 바로 삭제되고 되돌릴 수 없어요.</p>
+        <button id="withdraw-btn" class="btn btn-danger" type="button">회원 탈퇴</button>
+        <p id="withdraw-msg" class="message" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let me = null;
+
+    function renderInfo() {
+      document.getElementById("v-email").textContent = me.email;
+      document.getElementById("v-name").textContent = me.name;
+      document.getElementById("v-department").textContent = LABEL.department[me.department];
+      document.getElementById("v-gender").textContent = LABEL.gender[me.gender];
+      document.getElementById("v-phone").textContent = me.phone_number;
+      const role = document.getElementById("v-role");
+      role.textContent = LABEL.role[me.role];
+      role.className = `badge ${me.role}`;
+      fillSelect(document.getElementById("department"), LABEL.department, me.department);
+      document.getElementById("phone").value = me.phone_number || "";
+      renderHeader(me, "my-page");
+    }
+
+    document.getElementById("update-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      // 바뀐 항목만 보내기 (Partial 수정)
+      const body = {};
+      const department = document.getElementById("department").value;
+      const phone = document.getElementById("phone").value.trim();
+      if (department !== me.department) body.department = department;
+      if (phone !== me.phone_number) body.phone_number = phone;
+      if (Object.keys(body).length === 0) {
+        showMessage("update-msg", "바뀐 내용이 없어요.", "info");
+        return;
+      }
+      try {
+        const updated = await api("/users/me", { method: "PATCH", body });
+        me = { ...me, ...updated };
+        renderInfo();
+        showMessage("update-msg", "저장했어요.", "success");
+      } catch (e) {
+        showMessage("update-msg", e.message, "error");
+      }
+    });
+
+    document.getElementById("password-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        const data = await api("/users/me/password", {
+          method: "PATCH",
+          body: {
+            old_password: document.getElementById("old-password").value,
+            new_password: document.getElementById("new-password").value,
+          },
+        });
+        event.target.reset();
+        showMessage("password-msg", data.detail, "success");
+      } catch (e) {
+        showMessage("password-msg", e.message, "error");
+      }
+    });
+
+    document.getElementById("withdraw-btn").addEventListener("click", async () => {
+      if (!confirm("정말 탈퇴할까요? 계정이 바로 삭제되고 되돌릴 수 없어요.")) return;
+      try {
+        await api("/users/me", { method: "DELETE" });
+        Auth.clear();
+        alert("탈퇴가 완료됐어요.");
+        location.href = "/login";
+      } catch (e) {
+        showMessage("withdraw-msg", e.message, "error");
+      }
+    });
+
+    (async () => {
+      me = await requireLogin();
+      if (me) renderInfo();
+    })();
+  </script>
+</body>
+</html>

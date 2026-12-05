@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>환자 관리 · AI 폐렴 진단 지원 시스템</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/common.js"></script>
+</head>
+<body>
+  <header id="app-header" class="app-header"></header>
+  <main class="container wide">
+    <div class="card">
+      <h1>환자 관리</h1>
+      <p class="message info">준비 중이에요. 환자 API가 완성되면 이 화면에서 환자 목록, 진료 기록, X-ray 업로드, AI 분석 결과를 볼 수 있어요.</p>
+    </div>
+  </main>
+
+  <script>
+    (async () => {
+      const me = await requireLogin();
+      if (me) renderHeader(me, "patients");
+    })();
+  </script>
+</body>
+</html>

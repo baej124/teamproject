@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>홈 · AI 폐렴 진단 지원 시스템</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/common.js"></script>
+</head>
+<body>
+  <header id="app-header" class="app-header"></header>
+  <main class="container wide">
+    <div class="card">
+      <h1 id="greeting">안녕하세요</h1>
+      <p>내 권한: <span id="role-badge" class="badge"></span></p>
+      <p id="pending-note" class="message info" hidden>
+        가입 승인 대기 중이에요. 관리자가 권한을 <b>스태프</b>로 바꿔 주면 환자 관리 기능을 쓸 수 있어요.
+      </p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </main>
+
+  <script>
+    (async () => {
+      const me = await requireLogin();
+      if (!me) return;
+      renderHeader(me, "home");
+      document.getElementById("greeting").textContent = `${me.name}님, 안녕하세요`;
+      const badge = document.getElementById("role-badge");
+      badge.textContent = LABEL.role[me.role];
+      badge.classList.add(me.role);
+      document.getElementById("pending-note").hidden = me.role !== "PENDING";
+
+      const tile = (href, title, text, disabled) =>
+        el("a", { href, class: disabled ? "tile disabled" : "tile" }, el("strong", {}, title), el("span", { class: "muted" }, text));
+      const tiles = [
+        tile("/my-page", "마이페이지", "내 정보 확인, 부서·전화번호 수정, 비밀번호 변경"),
+        tile("/patients", "환자 관리", "준비 중이에요 (환자 API 완성 후 연결)", me.role === "PENDING"),
+      ];
+      if (me.role === "ADMIN") tiles.push(tile("/admin/users", "회원 관리", "회원 검색, 가입 승인(권한 변경)"));
+      document.getElementById("tiles").replaceChildren(...tiles);
+    })();
+  </script>
+</body>
+</html>

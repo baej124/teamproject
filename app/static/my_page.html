@@ -1,0 +1,20 @@
+<h1>마이페이지</h1>
+<p>이메일: <span id="email"></span></p>
+<p>이름: <span id="name"></span></p>
+<p>권한: <span id="role"></span></p>
+
+<script>
+  const token = localStorage.getItem("access_token");   // 로그인 화면에서 저장해 둔 토큰
+
+  async function loadMe() {
+    const res = await fetch("/api/v1/users/me", {
+      headers: { Authorization: `Bearer ${token}` }       // Swagger의 Authorize와 같은 역할
+    });
+    if (res.status === 401) { location.href = "/login"; return; }   // 토큰 만료 → 로그인 화면
+    const me = await res.json();
+    document.getElementById("email").textContent = me.email;
+    document.getElementById("name").textContent = me.name;
+    document.getElementById("role").textContent = me.role;
+  }
+  loadMe();
+</script>
