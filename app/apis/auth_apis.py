@@ -51,5 +51,20 @@ async def login(
 # ▲▲▲ [팀원1 · 팀장] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+@router.post("/token/refresh", response_model=schemas.TokenResponse, summary="access 토큰 재발급")
+async def refresh_access_token(
+    refresh_token: str | None = Cookie(default=None),   # 쿠키 이름이 refresh_token 인 값을 자동으로 꺼냄
+    service: UserService = Depends(get_user_service),
+):
+    if not refresh_token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "다시 로그인해 주세요.")
+    payload = decode_token(refresh_token, expected_type="refresh")   # 만료·위조면 401
+    user = await service.get_user_for_refresh(payload["user_id"])
+    return make_token_response(user.id)
 
+
+@router.post("/logout", response_model=schemas.MessageResponse, summary="로그아웃")
+async def logout(response: Response, current_user: User = Depends(get_current_user)):
+    response.delete_cookie(REFRESH_COOKIE_NAME)         # refresh 쿠키 삭제 → 재발급 불가
+    return {"detail": "로그아웃되었습니다."}
 # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲

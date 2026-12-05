@@ -70,7 +70,14 @@ class LoginResponse(TokenResponse):
 # ▲▲▲ [팀원1 · 팀장] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+class SignupRequest(BaseModel):
+    """[회원가입] 요청 양식"""
+    email: EmailStr                                    # 이메일 형식 자동 검사
+    password: str = Field(min_length=8, max_length=64)
+    name: str = Field(min_length=1, max_length=20)
+    department: Department                             # MEDICAL / DEV / RESEARCH
+    gender: Gender                                     # M / F
+    phone_number: str = Field(min_length=9, max_length=20)
 # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
