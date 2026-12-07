@@ -171,6 +171,182 @@
 ---
 
 <!-- ▼▼▼ [팀원4] 작성 구역 시작: 이 줄과 '끝' 줄 사이에만 붙여 넣기 ▼▼▼ -->
+## 4. 진료기록 목록 조회 · 상세 조회 (팀원4)
+
+### 6. 진료기록 목록 조회 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 진료기록 목록 조회 API |
+| 요구사항 ID | REQ-MDR-002 |
+| 설명 | 승인된 사용자가 환자의 진료기록을 목록으로 조회한다. |
+| 엔드포인트(Endpoint) | `/api/v1/patients/{patient_id}/medical-records` |
+| 메서드(Method) | `GET` |
+| 인증 필요 여부 | Y (승인된 사용자) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | `Bearer {access_token}` | 로그인 시 받은 access 토큰 |
+
+**본문 필드**
+
+요청 본문을 사용하지 않음
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 200 OK**
+
+```json
+[
+  {
+    "id": 3,
+    "chart_number": "C-2026-0001",
+    "symptoms": "3일 전부터 발열과 기침 (100자 초과 시 앞 100자 + …)",
+    "created_at": "2026-12-07T10:00:00"
+  }
+]
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 진료 기록 ID |
+| chart_number | string | 진료 차트 넘버 |
+| symptoms | string | 증상. 100자 초과 시 앞 100자 + `…` |
+| created_at | string (datetime) | 생성일시 |
+
+**실패**
+
+- 401 Unauthorized: access 토큰이 없거나 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+- 403 Forbidden: 대기자(PENDING)인 경우
+
+```json
+{
+  "detail": "승인된 사용자만 접근할 수 있습니다. 관리자에게 권한 승인을 요청해 주세요."
+}
+```
+
+- 404 Not Found: 없는 patient_id
+
+```json
+{
+  "detail": "환자를 찾을 수 없습니다."
+}
+```
+
+#### 4) 비고
+
+- 최근 등록 순 정렬
+- 환자는 있지만 진료기록이 없으면 `200` + `[]`
+
+### 7. 진료기록 상세 조회 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 진료기록 상세 조회 API |
+| 요구사항 ID | REQ-MDR-003 |
+| 설명 | 승인된 사용자가 진료기록 하나를 X-ray 이미지와 함께 조회한다. |
+| 엔드포인트(Endpoint) | `/api/v1/medical-records/{record_id}` |
+| 메서드(Method) | `GET` |
+| 인증 필요 여부 | Y (승인된 사용자) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | `Bearer {access_token}` | 로그인 시 받은 access 토큰 |
+
+**본문 필드**
+
+요청 본문을 사용하지 않음
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 200 OK**
+
+```json
+{
+  "id": 3,
+  "patient_id": 1,
+  "chart_number": "C-2026-0001",
+  "symptoms": "3일 전부터 발열과 기침",
+  "xray_images": [
+    {
+      "id": 3,
+      "image_url": "/uploads/xray/3f2a9c1e5b7d4e8a.png",
+      "shooting_datetime": "2026-12-07T10:00:00"
+    }
+  ],
+  "created_at": "2026-12-07T10:00:00"
+}
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 진료 기록 ID |
+| patient_id | integer | 환자 ID |
+| chart_number | string | 차트 넘버 |
+| symptoms | string | 증상 (전체) |
+| xray_images | array | 흉부 X-ray 이미지 목록 |
+| xray_images[].id | integer | 이미지 ID |
+| xray_images[].image_url | string | 이미지 주소. `http://127.0.0.1:8000` 뒤에 붙여 브라우저로 열기 |
+| xray_images[].shooting_datetime | string (datetime) | 촬영 일시 |
+| created_at | string (datetime) | 생성일시 |
+
+**실패**
+
+- 401 Unauthorized: access 토큰이 없거나 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+- 403 Forbidden: 대기자(PENDING)인 경우
+
+```json
+{
+  "detail": "승인된 사용자만 접근할 수 있습니다. 관리자에게 권한 승인을 요청해 주세요."
+}
+```
+
+- 404 Not Found: 없는 record_id
+
+```json
+{
+  "detail": "진료기록을 찾을 수 없습니다."
+}
+```
+
+#### 4) 비고
+
+- 증상은 줄이지 않고 전체 반환
+- 이미지는 `http://127.0.0.1:8000/uploads/xray/파일명` 으로 열림
 
 <!-- ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲ -->
 
