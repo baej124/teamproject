@@ -34,7 +34,16 @@ class PatientCreateRequest(BaseModel):
 # ▲▲▲ [팀원1 · 팀장] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+class PatientDetailResponse(BaseModel):
+    """[환자 상세 조회] 응답 (요구사항: 이름, 성별, 연락처, 나이)"""
 
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    gender: Gender | None
+    phone: str
+    age: int
 # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼

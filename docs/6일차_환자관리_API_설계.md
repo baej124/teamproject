@@ -160,6 +160,200 @@
 
 <!-- ▼▼▼ [팀원2] 작성 구역 시작: 이 줄과 '끝' 줄 사이에만 붙여 넣기 ▼▼▼ -->
 
+## 2. 환자 목록 조회 · 상세 조회 (팀원2)
+
+### 2. 환자 목록 조회 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 환자 목록 조회 API |
+| 요구사항 ID | REQ-PTNT-002 |
+| 설명 | 승인된 사용자가 환자 목록을 조회한다. 이름 검색과 성별·나이 범위 필터를 지원한다. |
+| 엔드포인트(Endpoint) | `/api/v1/patients` |
+| 메서드(Method) | `GET` |
+| 인증 필요 여부 | Y (승인된 사용자) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | `Bearer {access_token}` | 로그인 시 받은 access 토큰 |
+
+**본문 필드**
+
+요청 본문을 사용하지 않음
+
+**쿼리 파라미터**
+
+| 쿼리 파라미터명 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| name | string | N | 이름 검색어 (포함 검색) |
+| gender | string | N | 성별 필터: M / F |
+| min_age | integer | N | 최소 나이 (0 이상) |
+| max_age | integer | N | 최대 나이 (0 이상) |
+
+#### 3) 응답(Response)
+
+**성공: 200 OK**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "홍길동",
+    "age": 45,
+    "gender": "M",
+    "phone": "01012345678",
+    "created_at": "2026-12-07T10:00:00",
+    "updated_at": null
+  }
+]
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 환자 고유 ID |
+| name | string | 이름 |
+| age | integer | 나이 |
+| gender | string | 성별 (M / F) |
+| phone | string | 연락처 (숫자만) |
+| created_at | string (datetime) | 생성일시 |
+| updated_at | string (datetime) \| null | 수정일시 (수정 전에는 null) |
+
+**실패**
+
+- 400 Bad Request: min_age > max_age
+
+```json
+{
+  "detail": "최소 나이가 최대 나이보다 클 수 없습니다."
+}
+```
+
+- 401 Unauthorized: access 토큰이 없거나 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+- 403 Forbidden: 대기자(PENDING)인 경우
+
+```json
+{
+  "detail": "승인된 사용자만 접근할 수 있습니다. 관리자에게 권한 승인을 요청해 주세요."
+}
+```
+
+- 422 Unprocessable Entity: 필수 값 누락 또는 형식 오류
+
+```json
+{
+  "detail": [
+    {
+      "type": "string_pattern_mismatch",
+      "loc": [
+        "body",
+        "phone"
+      ],
+      "msg": "String should match pattern ..."
+    }
+  ]
+}
+```
+
+#### 4) 비고
+
+- 최근 등록 순(id 내림차순) 정렬
+- 예: `/api/v1/patients?name=홍&gender=M&min_age=30&max_age=50`
+
+### 3. 환자 정보 상세 조회 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 환자 정보 상세 조회 API |
+| 요구사항 ID | REQ-PTNT-003 |
+| 설명 | 승인된 사용자가 환자 한 명의 정보를 조회한다. |
+| 엔드포인트(Endpoint) | `/api/v1/patients/{patient_id}` |
+| 메서드(Method) | `GET` |
+| 인증 필요 여부 | Y (승인된 사용자) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | `Bearer {access_token}` | 로그인 시 받은 access 토큰 |
+
+**본문 필드**
+
+요청 본문을 사용하지 않음
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 200 OK**
+
+```json
+{
+  "id": 1,
+  "name": "홍길동",
+  "gender": "M",
+  "phone": "01012345678",
+  "age": 45
+}
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 환자 고유 ID |
+| name | string | 이름 |
+| gender | string | 성별 |
+| phone | string | 연락처 |
+| age | integer | 나이 |
+
+**실패**
+
+- 401 Unauthorized: access 토큰이 없거나 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+- 403 Forbidden: 대기자(PENDING)인 경우
+
+```json
+{
+  "detail": "승인된 사용자만 접근할 수 있습니다. 관리자에게 권한 승인을 요청해 주세요."
+}
+```
+
+- 404 Not Found: 없는 patient_id
+
+```json
+{
+  "detail": "환자를 찾을 수 없습니다."
+}
+```
+
+#### 4) 비고
+
+- 경로 파라미터 `patient_id`: 환자 ID
+- 이 환자의 진료기록 목록은 `GET /api/v1/patients/{patient_id}/medical-records` (팀원4)
+
 <!-- ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲ -->
 
 ---
