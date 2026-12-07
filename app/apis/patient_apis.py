@@ -27,5 +27,21 @@ async def create_patient(
 # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+@router.patch("/{patient_id}", response_model=schemas.PatientResponse, summary="환자 정보 수정")
+async def update_patient(
+    patient_id: int,
+    data: schemas.PatientUpdateRequest,
+    current_user: User = Depends(require_approved),
+    service: PatientService = Depends(get_patient_service),
+):
+    return await service.update(patient_id, data)
 
+
+@router.delete("/{patient_id}", status_code=status.HTTP_204_NO_CONTENT, summary="환자 삭제 (진료기록·X-ray 함께 삭제)")
+async def delete_patient(
+    patient_id: int,
+    current_user: User = Depends(require_approved),
+    service: PatientService = Depends(get_patient_service),
+):
+    await service.delete(patient_id)
 # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲

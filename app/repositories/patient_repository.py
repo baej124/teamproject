@@ -29,5 +29,18 @@ class PatientRepository:
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def get_xray_image_urls(self, patient_id: int) -> list[str]:
+        """[환자 삭제] 이 환자의 모든 X-ray 이미지 주소 (파일까지 지우려고)"""
+        stmt = (
+            select(XrayImage.image_url)
+            .join(MedicalRecord, XrayImage.record_id == MedicalRecord.id)
+            .where(MedicalRecord.patient_id == patient_id)
+        )
+        result = await self.db.scalars(stmt)
+        return list(result.all())
 
+    async def delete(self, patient: Patient) -> None:
+        """[환자 삭제] DB 에서 삭제 → 외래키 CASCADE 로 진료기록·X-ray·AI 결과도 함께 삭제"""
+        await self.db.delete(patient)
+        await self.db.commit()
     # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲

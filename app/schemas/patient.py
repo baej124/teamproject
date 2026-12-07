@@ -38,5 +38,8 @@ class PatientCreateRequest(BaseModel):
 # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+class PatientUpdateRequest(BaseModel):
+    """[환자 정보 수정] 요청 양식: 보낸 항목만 수정 (이름, 연락처만 가능)"""
+    name: str | None = Field(default=None, min_length=1, max_length=30)
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN, examples=["01012345678"])
 # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲
