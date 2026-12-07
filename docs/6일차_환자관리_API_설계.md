@@ -177,5 +177,147 @@
 ---
 
 <!-- ▼▼▼ [팀원5] 작성 구역 시작: 이 줄과 '끝' 줄 사이에만 붙여 넣기 ▼▼▼ -->
+## 5. 진료기록 등록 (X-ray 업로드) (팀원5)
 
+### 8. 진료기록 등록 API
+
+#### 1) API 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| API 이름 | 진료기록 등록 API |
+| 요구사항 ID | REQ-MDR-001 |
+| 설명 | 의료진이 환자의 진료기록을 흉부 X-ray 이미지와 함께 등록한다. |
+| 엔드포인트(Endpoint) | `/api/v1/patients/{patient_id}/medical-records` |
+| 메서드(Method) | `POST` |
+| 인증 필요 여부 | Y (의료진 또는 어드민) |
+
+#### 2) 요청(Request)
+
+**Headers**
+
+| Key | Value | 설명 |
+| --- | --- | --- |
+| Authorization | `Bearer {access_token}` | 로그인 시 받은 access 토큰 |
+| Content-Type | `multipart/form-data` | 파일을 함께 보내는 폼 형식 (JSON 아님) |
+
+**본문 필드**
+
+| 파라미터명 | 타입 | 필수 (Y / N) | 설명 |
+| --- | --- | --- | --- |
+| chart_number | string (form) | Y | 진료 차트 번호 (1~50자, 중복 불가) |
+| symptoms | string (form) | Y | 진료된 증상 |
+| xray_image | file (form) | Y | 흉부 X-ray 이미지 (PNG/JPG, 10MB 이하) |
+| shooting_datetime | string (form, datetime) | N | 촬영 일시 (예: 2026-12-07T10:00:00). 비우면 등록 시각 |
+
+**쿼리 파라미터**
+
+없음
+
+#### 3) 응답(Response)
+
+**성공: 201 Created**
+
+```json
+{
+  "id": 3,
+  "patient_id": 1,
+  "chart_number": "C-2026-0001",
+  "symptoms": "3일 전부터 발열과 기침",
+  "xray_images": [
+    {
+      "id": 3,
+      "image_url": "/uploads/xray/3f2a9c1e5b7d4e8a.png",
+      "shooting_datetime": "2026-12-07T10:00:00"
+    }
+  ],
+  "created_at": "2026-12-07T10:00:00"
+}
+```
+
+| 필드명 | 타입 | 설명 |
+| --- | --- | --- |
+| id | integer | 진료 기록 ID |
+| patient_id | integer | 환자 ID |
+| chart_number | string | 차트 넘버 |
+| symptoms | string | 증상 (전체) |
+| xray_images | array | 흉부 X-ray 이미지 목록 |
+| xray_images[].id | integer | 이미지 ID |
+| xray_images[].image_url | string | 이미지 주소. `http://127.0.0.1:8000` 뒤에 붙여 브라우저로 열기 |
+| xray_images[].shooting_datetime | string (datetime) | 촬영 일시 |
+| created_at | string (datetime) | 생성일시 |
+
+**실패**
+
+- 400 Bad Request: 이미지가 아닌 파일, 빈 파일, 10MB 초과, 차트 번호·증상 공백
+
+```json
+{
+  "detail": "X-ray 이미지는 PNG 또는 JPG 파일만 올릴 수 있습니다."
+}
+```
+
+- 409 Conflict: 차트 번호 중복
+
+```json
+{
+  "detail": "이미 등록된 차트 번호입니다."
+}
+```
+
+- 401 Unauthorized: access 토큰이 없거나 만료·위조된 경우
+
+```json
+{
+  "detail": "로그인이 필요합니다."
+}
+```
+
+- 403 Forbidden: 대기자(PENDING)인 경우
+
+```json
+{
+  "detail": "승인된 사용자만 접근할 수 있습니다. 관리자에게 권한 승인을 요청해 주세요."
+}
+```
+
+- 403 Forbidden: 승인된 사용자지만 의료진(MEDICAL)이 아닌 경우 (어드민은 통과). 대기자는 위 E403 메시지
+
+```json
+{
+  "detail": "의료진만 등록할 수 있습니다."
+}
+```
+
+- 404 Not Found: 없는 patient_id
+
+```json
+{
+  "detail": "환자를 찾을 수 없습니다."
+}
+```
+
+- 422 Unprocessable Entity: 필수 값 누락 또는 형식 오류
+
+```json
+{
+  "detail": [
+    {
+      "type": "string_pattern_mismatch",
+      "loc": [
+        "body",
+        "phone"
+      ],
+      "msg": "String should match pattern ..."
+    }
+  ]
+}
+```
+
+#### 4) 비고
+
+- 이미지 저장 위치: 서버 실행 폴더의 `uploads/xray/랜덤이름.png` (요구사항 비고: 로컬 저장소)
+- DB 에는 파일 주소(`image_url`)만 저장, 업로드한 사용자 ID(`uploader_id`)도 함께 저장
+- 진료기록·이미지 정보 중 하나라도 저장 실패 시 둘 다 취소하고 저장한 파일도 삭제
+- 현재 `/uploads` 이미지는 로그인 없이 주소로 열림 → 실제 서비스에서는 접근 제어 필요
 <!-- ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲ -->
