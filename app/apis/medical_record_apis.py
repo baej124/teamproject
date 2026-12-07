@@ -20,5 +20,16 @@ router = APIRouter(prefix="/api/v1", tags=["medical-records"])
 # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 
 # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+@router.post("/patients/{patient_id}/medical-records", response_model=schemas.MedicalRecordDetailResponse,
+             status_code=status.HTTP_201_CREATED, summary="진료기록 등록 (의료진, X-ray 이미지 포함)")
+async def create_medical_record(
+    patient_id: int,
+    chart_number: str = Form(..., description="진료 차트 번호 (중복 불가)"),
+    symptoms: str = Form(..., description="진료된 증상"),
+    xray_image: UploadFile = File(..., description="흉부 X-ray 이미지 (PNG/JPG, 10MB 이하)"),
+    shooting_datetime: datetime | None = Form(default=None, description="촬영 일시 (비우면 지금 시각)"),
+    current_user: User = Depends(require_medical),       # 의료진(또는 어드민)만
+    service: MedicalRecordService = Depends(get_medical_record_service),
+):
+    return await service.create_record(patient_id, chart_number, symptoms, xray_image, shooting_datetime, current_user)
 # ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲

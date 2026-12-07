@@ -30,5 +30,22 @@ class MedicalRecordRepository:
     # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def get_by_chart_number(self, chart_number: str) -> MedicalRecord | None:
+        """[진료기록 등록] 차트 번호 중복 확인용"""
+        return await self.db.scalar(select(MedicalRecord).where(MedicalRecord.chart_number == chart_number))
 
+    async def create_with_xray(self, record: MedicalRecord, image_url: str,
+                               shooting_datetime: datetime, uploader_id: int) -> MedicalRecord:
+        """[진료기록 등록] 진료기록 + X-ray 이미지를 한 번에 저장 (둘 중 하나라도 실패하면 둘 다 취소)"""
+        try:
+            self.db.add(record)
+            await self.db.flush()                    # commit 전에 record.id 받기
+            self.db.add(XrayImage(record_id=record.id, uploader_id=uploader_id,
+                                  image_url=image_url, shooting_datetime=shooting_datetime))
+            await self.db.commit()
+        except IntegrityError:
+            await self.db.rollback()
+            raise
+        await self.db.refresh(record)
+        return record
     # ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲
