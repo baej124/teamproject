@@ -13,3 +13,6 @@ __pycache__/
 
 # 맥 시스템 파일
 .DS_Store
+
+# 업로드된 X-ray 이미지 (각자 컴퓨터에만 저장)
+uploads/

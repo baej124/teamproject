@@ -18,3 +18,15 @@ app.include_router(practice_router)
 @app.get("/")
 def root():
     return {"message": "서버가 정상 동작 중입니다. /docs 에서 API를 확인하세요."}
+
+# ---- [6일차 추가] app/main.py 맨 아래에 붙여 넣기 (app = FastAPI(...) 보다 아래) ----
+from fastapi.staticfiles import StaticFiles
+ 
+from app.apis.medical_record_apis import router as medical_record_router
+from app.apis.patient_apis import router as patient_router
+from app.core.files import UPLOAD_ROOT, ensure_upload_dirs
+ 
+ensure_upload_dirs()                                                    # uploads/xray 폴더 만들기
+app.mount("/uploads", StaticFiles(directory=UPLOAD_ROOT), name="uploads")   # 저장한 이미지를 주소로 열 수 있게
+app.include_router(patient_router)
+app.include_router(medical_record_router)

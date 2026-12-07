@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7              # refresh 토큰 7일
     COOKIE_SECURE: bool = False                     # 로컬(http) 테스트는 False, 배포(https)는 True
 
+    # ---- [6일차 추가] X-ray 이미지 업로드 설정 ----
+    UPLOAD_DIR: str = "uploads"                     # 이미지 저장 폴더 (프로젝트 폴더 기준)
+    MAX_UPLOAD_SIZE_MB: int = 10                    # 이미지 최대 크기 (MB)
+
+
     model_config = {
         "env_file": ".env",
         "extra": "ignore"
