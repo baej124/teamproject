@@ -34,6 +34,17 @@
 | 2 | REQ-PTNT-002 | 환자 목록 조회 | `GET` | `/api/v1/patients` | Y (승인된 사용자) | 팀원2 |
 | 3 | REQ-PTNT-003 | 환자 정보 상세 조회 | `GET` | `/api/v1/patients/{patient_id}` | Y (승인된 사용자) | 팀원2 |
 | 4 | REQ-PTNT-004 | 환자 정보 수정 | `PATCH` | `/api/v1/patients/{patient_id}` | Y (승인된 사용자) | 팀원3 |
+### 환자 정보 수정 (`PATCH /api/v1/patients/{patient_id}`)
+- **개요**: 환자의 `name`, `phone`만 부분 수정합니다.
+- **권한**: 승인된 사용자 (`staff@test.com`, `researcher@test.com`, `admin@test.com` 가능 / `PENDING` `403`)
+- **요청**: Path `patient_id` (`int`), Body `{"name": "김수정", "phone": "01012345678"}` (수정할 항목 1개 이상 필수, `age`·`gender` 등 미허용 필드는 무시됨)
+- **응답 / 오류**: `200 OK` (수정된 환자 정보, `updated_at` 갱신), `400` (`"수정할 항목을 1개 이상 입력해 주세요."`), `403`, `404`, `422`
+
+### 환자 정보 삭제 (`DELETE /api/v1/patients/{patient_id}`)
+- **개요**: 환자를 삭제하며 외래키 `CASCADE`로 진료기록·X-ray·AI 결과까지 함께 삭제하고, 업로드된 이미지 파일도 삭제합니다.
+- **권한**: 승인된 사용자 (`PENDING` `403`)
+- **요청**: Path `patient_id` (`int`)
+- **응답 / 오류**: `204 No Content`, `403`, `404`
 | 5 | REQ-PTNT-005 | 환자 정보 삭제 | `DELETE` | `/api/v1/patients/{patient_id}` | Y (승인된 사용자) | 팀원3 |
 | 6 | REQ-MDR-002 | 진료기록 목록 조회 | `GET` | `/api/v1/patients/{patient_id}/medical-records` | Y (승인된 사용자) | 팀원4 |
 | 7 | REQ-MDR-003 | 진료기록 상세 조회 | `GET` | `/api/v1/medical-records/{record_id}` | Y (승인된 사용자) | 팀원4 |

@@ -42,5 +42,21 @@ class PatientService:
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def update(self, patient_id: int, data: "schemas.PatientUpdateRequest") -> Patient:
+        """[환자 정보 수정] 보낸 항목만 바꾸기"""
+        patient = await self._get_or_404(patient_id)
+        changes = data.model_dump(exclude_unset=True, exclude_none=True)
+        if not changes:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "수정할 항목을 1개 이상 입력해 주세요.")
+        for field, value in changes.items():
+            setattr(patient, field, value)
+        return await self.repo.save(patient)
 
+    async def delete(self, patient_id: int) -> None:
+        """[환자 삭제] 환자 + 진료기록 + X-ray (DB 와 이미지 파일) 영구 삭제"""
+        patient = await self._get_or_404(patient_id)
+        image_urls = await self.repo.get_xray_image_urls(patient_id)   # DB 에서 지우기 전에 파일 주소 먼저 챙기기
+        await self.repo.delete(patient)
+        for url in image_urls:
+            delete_upload_file(url)
     # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲
