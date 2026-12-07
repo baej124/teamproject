@@ -38,6 +38,10 @@ class MedicalRecordService:
         }
 
     # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def list_records(self, patient_id: int) -> list[MedicalRecord]:
+        """[진료기록 목록] 환자가 없으면 404"""
+        await self._check_patient(patient_id)
+        return await self.repo.list_by_patient(patient_id)
 
     # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 

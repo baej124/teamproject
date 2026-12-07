@@ -26,6 +26,14 @@ class MedicalRecordRepository:
         return list(result.all())
 
     # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def list_by_patient(self, patient_id: int) -> list[MedicalRecord]:
+        """[진료기록 목록] 환자의 진료기록 (최근 순)"""
+        result = await self.db.scalars(
+            select(MedicalRecord)
+            .where(MedicalRecord.patient_id == patient_id)
+            .order_by(MedicalRecord.created_at.desc(), MedicalRecord.id.desc())
+        )
+        return list(result.all())
 
     # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
 

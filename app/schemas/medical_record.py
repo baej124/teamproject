@@ -29,5 +29,23 @@ class MedicalRecordDetailResponse(BaseModel):
 
 
 # ▼▼▼ [팀원4] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+SYMPTOMS_PREVIEW_LENGTH = 100
+
+
+def shorten_symptoms(text: str) -> str:
+    """[진료기록 목록] 증상이 100자를 넘으면 앞 100자 + … 로 줄이기"""
+    if len(text) <= SYMPTOMS_PREVIEW_LENGTH:
+        return text
+    return text[:SYMPTOMS_PREVIEW_LENGTH] + "…"
+
+
+class MedicalRecordListItem(BaseModel):
+    """[진료기록 목록] 항목 하나"""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    chart_number: str
+    symptoms: Annotated[str, AfterValidator(shorten_symptoms)]   # 응답 만들 때 자동으로 줄여 줘요
+    created_at: datetime
 
 # ▲▲▲ [팀원4] 작성 구역 끝 ▲▲▲
