@@ -31,9 +31,20 @@ class UserRepository:
         return user
 
     # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+    async def delete(self, user: User) -> None:
+        """[회원 탈퇴] 유저를 DB 에서 즉시 삭제"""
+        await self.db.delete(user)
+        await self.db.commit()
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원5] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+    async def search(self, search: str | None, department: Department | None) -> list[User]:
+        """[회원 목록] 이메일·이름 검색 + 부서 필터"""
+        stmt = select(User)
+        if search:                                         # 이메일 또는 이름에 검색어가 들어간 회원
+            stmt = stmt.where(or_(User.email.contains(search), User.name.contains(search)))
+        if department:                                     # 부서 필터
+            stmt = stmt.where(User.department == department)
+        result = await self.db.scalars(stmt.order_by(User.id))
+        return list(result.all())
     # ▲▲▲ [팀원5] 작성 구역 끝 ▲▲▲
