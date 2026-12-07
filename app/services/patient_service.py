@@ -29,7 +29,16 @@ class PatientService:
     # ▲▲▲ [팀원1 · 팀장] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def list_patients(self, name: str | None, gender: Gender | None,
+                        min_age: int | None, max_age: int | None) -> list[Patient]:
+        """[환자 목록] 나이 범위가 거꾸로면 400"""
+        if min_age is not None and max_age is not None and min_age > max_age:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "최소 나이가 최대 나이보다 클 수 없습니다.")
+        return await self.repo.search(name, gender, min_age, max_age)
 
+    async def get_patient(self, patient_id: int) -> Patient:
+        """[환자 상세 조회]"""
+        return await self._get_or_404(patient_id)
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
