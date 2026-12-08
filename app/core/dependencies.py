@@ -16,13 +16,16 @@ from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.services.user_service import UserService
 
-
 # ---- [6일차 추가] 파일 위쪽 import 줄들 아래에 붙여 넣기 ----
 from app.models.enums import Department
 from app.repositories.medical_record_repository import MedicalRecordRepository
 from app.repositories.patient_repository import PatientRepository
 from app.services.medical_record_service import MedicalRecordService
 from app.services.patient_service import PatientService
+
+# ---- [7일차 추가] 위쪽 import 줄들 아래에 붙여 넣기 ----
+from app.repositories.prediction_repository import PredictionRepository
+from app.services.prediction_service import PredictionService
 
 
 # Swagger 오른쪽 위 [Authorize] 버튼으로 토큰을 넣을 수 있게 해 줘요.
@@ -72,3 +75,8 @@ def get_patient_service(db: AsyncSession = Depends(async_get_db)) -> PatientServ
  
 def get_medical_record_service(db: AsyncSession = Depends(async_get_db)) -> MedicalRecordService:
     return MedicalRecordService(MedicalRecordRepository(db), PatientRepository(db))
+
+
+# ---- [7일차 추가] 파일 맨 아래에 붙여 넣기 ----
+def get_prediction_service(db: AsyncSession = Depends(async_get_db)) -> PredictionService:
+    return PredictionService(PredictionRepository(db), MedicalRecordRepository(db))

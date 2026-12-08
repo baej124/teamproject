@@ -11,10 +11,13 @@ dependencies = [
     "cryptography>=46.0.6",
     "email-validator>=2.3.0",
     "fastapi[standard]>=0.135.3",
+    "pillow>=13.0.0",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.13.1",
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.24",
     "sqlalchemy[asyncio]>=2.0.49",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
     "uuid6>=2025.0.1",
 ]
