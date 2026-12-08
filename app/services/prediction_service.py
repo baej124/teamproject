@@ -46,5 +46,23 @@ class PredictionService:
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
+    async def predict(self, record_id: int) -> tuple[AiAnalysisResult, bool]:
+        """[AI 예측] 저장된 결과가 있으면 재사용, 없으면 모델로 예측해 저장. (결과, 재사용 여부)"""
+        await self._check_record(record_id)
+        saved = await self.repo.get_by_record_and_model(record_id, MODEL_NAME)
+        if saved is not None:
+            return saved, True                                  # AI 추론 없이 저장된 결과 응답 (REQ-PRED-001)
 
+        image_path = await self._xray_path(record_id)
+        # 모델 계산은 시간이 걸리는 일반 함수라 별도 스레드에서 실행 (서버가 다른 요청을 계속 받을 수 있게)
+        result = await run_in_threadpool(get_predictor().predict, image_path)
+        heatmap_url = await run_in_threadpool(self._make_heatmap_url, image_path)
+        analysis = AiAnalysisResult(
+            record_id=record_id,
+            is_pneumonia=result["is_pneumonia"],
+            confidence=Decimal(str(round(result["confidence"], 2))),   # DB 칸: 소수 둘째 자리까지
+            heatmap_url=heatmap_url,
+            ai_model=result["ai_model"],
+        )
+        return await self.repo.save(analysis), False
     # ▲▲▲ [팀원3] 작성 구역 끝 ▲▲▲
