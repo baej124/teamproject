@@ -42,7 +42,10 @@ class PredictionService:
         return save_heatmap_image(image) if image is not None else ""
 
     # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+    async def list_predictions(self, record_id: int) -> list[AiAnalysisResult]:
+        """[예측 결과 목록] 진료기록이 없으면 404"""
+        await self._check_record(record_id)
+        return await self.repo.list_by_record(record_id)
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
