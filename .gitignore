@@ -16,3 +16,6 @@ __pycache__/
 
 # 업로드된 X-ray 이미지 (각자 컴퓨터에만 저장)
 uploads/
+
+# 큰 AI 모델 파일 (수업 때 받은 LLM 등, GitHub 100MB 제한)
+*.gguf
