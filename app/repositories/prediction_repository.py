@@ -18,7 +18,14 @@ class PredictionRepository:
         return result
 
     # ▼▼▼ [팀원2] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
-
+    async def list_by_record(self, record_id: int) -> list[AiAnalysisResult]:
+        """[예측 결과 목록] 진료기록의 예측 결과 (최근 순)"""
+        result = await self.db.scalars(
+            select(AiAnalysisResult)
+            .where(AiAnalysisResult.record_id == record_id)
+            .order_by(AiAnalysisResult.created_at.desc(), AiAnalysisResult.id.desc())
+        )
+        return list(result.all())
     # ▲▲▲ [팀원2] 작성 구역 끝 ▲▲▲
 
     # ▼▼▼ [팀원3] 작성 구역 시작 (이 줄과 '끝' 줄 사이에만 붙여 넣기) ▼▼▼
