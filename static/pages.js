@@ -112,7 +112,7 @@ const pages = {
                 <td>${r.id}</td>
                 <td>${r.chart_number}</td>
                 <td>${r.symptoms}</td>
-                <td>${new Date(r.created_at).toLocaleString()}</td>
+                <td>${utils.parseDate(r.created_at).toLocaleString()}</td>
                 <td><button onclick="navigate('/medical-records/${r.id}')">상세보기</button></td>
             </tr>
         `).join('');
@@ -153,7 +153,7 @@ const pages = {
         document.getElementById('record-id').innerText = record.id;
         document.getElementById('chart-number').innerText = record.chart_number;
         document.getElementById('symptoms-text').innerText = record.symptoms;
-        document.getElementById('created-at').innerText = new Date(record.created_at).toLocaleString();
+        document.getElementById('created-at').innerText = utils.parseDate(record.created_at).toLocaleString();
         document.getElementById('xray-img').src = record.xray_image_url;
         
         document.getElementById('predict-btn').onclick = () => this.handlePredict(recordId);
@@ -171,15 +171,17 @@ const pages = {
                             <th>폐렴 여부</th>
                             <th>Confidence</th>
                             <th>사용 모델</th>
+                            <th>Heatmap</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${analyses.map(a => `
                             <tr class="${a.is_pneumonia ? 'result-positive' : 'result-negative'}">
-                                <td>${new Date(a.created_at).toLocaleString()}</td>
+                                <td>${utils.parseDate(a.created_at).toLocaleString()}</td>
                                 <td><strong>${a.is_pneumonia ? 'Positive' : 'Negative'}</strong></td>
                                 <td>${a.confidence}%</td>
                                 <td>${a.ai_model}</td>
+                                <td>${a.heatmap_url ? `<a href="${a.heatmap_url}" target="_blank" rel="noopener">보기</a>` : '-'}</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -196,10 +198,10 @@ const pages = {
         // 현재 사용자 정보 표시
         document.getElementById('me-email').innerText = state.user.email;
         document.getElementById('me-name-display').innerText = state.user.name;
-        document.getElementById('me-department-display').innerText = state.user.department;
+        document.getElementById('me-department-display').innerText = utils.deptLabel(state.user.department);
         document.getElementById('me-gender-display').innerText = state.user.gender === 'male' ? '남성' : '여성';
         document.getElementById('me-phone-display').innerText = utils.formatPhoneNumber(state.user.phone_number);
-        document.getElementById('me-role-display').innerText = state.user.role;
+        document.getElementById('me-role-display').innerText = utils.roleLabel(state.user.role);
 
         // 수정 폼 초기값 설정
         document.getElementById('update-me-department').value = state.user.department;
@@ -239,10 +241,10 @@ const pages = {
                 <td>${u.id}</td>
                 <td>${u.name}</td>
                 <td>${u.email}</td>
-                <td>${u.department}</td>
+                <td>${utils.deptLabel(u.department)}</td>
                 <td>${utils.formatPhoneNumber(u.phone_number)}</td>
                 <td>
-                    <select onchange="pages.handleRoleUpdate(${u.id}, this.value)" ${u.id === state.user.id ? 'disabled' : ''}>
+                    <select onchange="pages.handleRoleUpdate(${u.id}, this.value)" ${u.email === state.user.email ? 'disabled' : ''}>
                         <option value="pending" ${u.role === 'pending' ? 'selected' : ''}>승인대기</option>
                         <option value="staff" ${u.role === 'staff' ? 'selected' : ''}>일반회원</option>
                         <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>관리자</option>
@@ -314,9 +316,7 @@ const pages = {
             e.target.reset();
         } catch (err) {
             let msg = err.message;
-            if (err.status === 400) {
-                msg = '비밀번호는 "대소문자, 특수문자, 숫자를 각 1개씩 포함한 8자리 이상이어야 합니다."';
-            } else if (err.status === 500) {
+            if (err.status === 500) {
                 msg = '잠시 후 다시시도해주세요.';
             }
             utils.showAlert(msg, 'error', '비밀번호 변경 실패');
@@ -329,7 +329,7 @@ const pages = {
         try {
             await apis.deleteMe();
             utils.showAlert('탈퇴 처리가 완료되었습니다.', 'success');
-            logout(); // (app.js)
+            await logout(); // (app.js)
         } catch (err) {
             utils.showAlert(`탈퇴 처리 실패: ${err.message}`, 'error');
         }
@@ -471,8 +471,9 @@ const pages = {
 
     async handlePredict(recordId) {
         try {
-            await apis.predictPneumonia(recordId);
-            utils.showAlert('AI 예측이 완료되었습니다.', 'success');
+            const result = await apis.predictPneumonia(recordId);
+            // [우리 팀] cached: true 면 같은 모델로 저장된 결과를 재사용한 것 (AI 를 다시 돌리지 않음)
+            utils.showAlert(result && result.cached ? '저장된 예측 결과를 불러왔습니다.' : 'AI 예측이 완료되었습니다.', 'success');
             navigate(`/medical-records/${recordId}`, false);
         } catch (err) {
             utils.showAlert(`AI 예측 실패: ${err.message}`, 'error');

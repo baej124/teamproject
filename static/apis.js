@@ -5,6 +5,46 @@
 
 const API_BASE = '/api/v1';
 
+/**
+ * [우리 팀 API 연결] 템플릿과 우리 백엔드의 값 형식이 달라서 여기서 서로 바꿔 줘요.
+ *  - 권한:  템플릿 'pending' / 'staff' / 'admin'      ↔  백엔드 'PENDING' / 'STAFF' / 'ADMIN'
+ *  - 부서:  템플릿 'developer' / 'medical team' / 'researcher'  ↔  백엔드 'DEV' / 'MEDICAL' / 'RESEARCH'
+ *  - 성별:  템플릿 'male' / 'female'                  ↔  백엔드 'M' / 'F'
+ *  - 환자 연락처 필드:  템플릿 phone_number             ↔  백엔드 phone
+ * 화면(pages.js)은 템플릿 형식 그대로 쓰고, 서버와 주고받을 때만 바꿔요.
+ */
+const DEPT_TO_API = { 'developer': 'DEV', 'medical team': 'MEDICAL', 'researcher': 'RESEARCH' };
+const GENDER_TO_API = { 'male': 'M', 'female': 'F' };
+const invert = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [v, k]));
+const DEPT_FROM_API = invert(DEPT_TO_API);
+const GENDER_FROM_API = invert(GENDER_TO_API);
+
+const convert = {
+    // 백엔드 → 화면
+    user(u) {
+        if (!u) return u;
+        return {
+            ...u,
+            role: u.role ? u.role.toLowerCase() : u.role,
+            department: DEPT_FROM_API[u.department] || u.department,
+            gender: GENDER_FROM_API[u.gender] || u.gender,
+        };
+    },
+    patient(p) {
+        if (!p) return p;
+        return { ...p, gender: GENDER_FROM_API[p.gender] || p.gender, phone_number: p.phone };
+    },
+    record(r) {
+        if (!r) return r;
+        const first = (r.xray_images || [])[0];
+        return { ...r, xray_image_url: first ? first.image_url : '' };
+    },
+    analysis(a) {
+        // 백엔드 confidence 는 0~1 → 화면은 % 로 표시
+        return { ...a, confidence: Math.round(a.confidence * 1000) / 10 };
+    },
+};
+
 const apis = {
     isRefreshing: false,
     refreshSubscribers: [],
@@ -30,7 +70,7 @@ const apis = {
             // 401 Unauthorized 처리 (토큰 만료 시 리프레시 시도)
             if (response.status === 401) {
                 // 로그인 요청에서 401은 리프레시 대상이 아님
-                if (url === '/users/login') {
+                if (url === '/auth/login') {
                     return { status: 401 };
                 }
                 
@@ -52,7 +92,7 @@ const apis = {
 
                 this.isRefreshing = true;
                 try {
-                    const refreshResponse = await fetch(`${API_BASE}/users/refresh`, {
+                    const refreshResponse = await fetch(`${API_BASE}/auth/token/refresh`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' }
                     });
@@ -92,6 +132,10 @@ const apis = {
                 let msg = error.detail || '요청 중 오류가 발생했습니다.';
                 if (Array.isArray(msg)) {
                     msg = msg.map(e => {
+                        // [우리 팀] 자주 나오는 입력 오류를 한글로
+                        if (e.type === 'string_too_short') return `${e.ctx?.min_length}자 이상 입력해 주세요.`;
+                        if (e.type === 'string_pattern_mismatch') return '전화번호는 숫자만 10~11자리로 입력해 주세요. (예: 01012345678)';
+                        if (e.type === 'value_error') return '이메일 형식이 올바르지 않습니다.';
                         let text = e.msg;
                         text = text.replace(/^Value error, /, '');
                         text = text.replace(/^Field required, /, '');
@@ -115,7 +159,7 @@ const apis = {
             if (response.status === 204) return null;
             return await response.json();
         } catch (err) {
-            if (url !== '/users/login' && !skipAlert) {
+            if (url !== '/auth/login' && !skipAlert) {
                 utils.showAlert(err.message, 'error', '오류');
             }
             throw err;
@@ -128,11 +172,16 @@ const apis = {
      * [REQ-USER-001] 사내 구성원은 이메일, 비밀번호, 이름, 소속 부서, 성별, 전화번호를 입력하여 회원가입을 할 수 있다.
      */
     async signup(userData) {
-        return await this.request('/users/signup', {
+        // [우리 팀] POST /api/v1/users/signup  (부서·성별 값을 백엔드 형식으로)
+        return convert.user(await this.request('/users/signup', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(userData)
-        }, true);
+            body: JSON.stringify({
+                ...userData,
+                department: DEPT_TO_API[userData.department] || userData.department,
+                gender: GENDER_TO_API[userData.gender] || userData.gender,
+            })
+        }, true));
     },
 
     /**
@@ -140,12 +189,11 @@ const apis = {
      * [REQ-USER-002] 가입된 이메일과 비밀번호로 로그인을 할 수 있다.
      */
     async login(email, password) {
-        const formData = new FormData();
-        formData.append('username', email);
-        formData.append('password', password);
-        return await this.request('/users/login', {
+        // [우리 팀] POST /api/v1/auth/login  (폼 데이터가 아니라 JSON { email, password })
+        return await this.request('/auth/login', {
             method: 'POST',
-            body: formData
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
         }, true);
     },
 
@@ -154,7 +202,8 @@ const apis = {
      * [NFR-USER-001] 로그인 성공 시 Access Token(JSON Body)과 Refresh Token(HTTP-only Cookie)이 발급된다.
      */
     async refresh() {
-        return await fetch(`${API_BASE}/users/refresh`, {
+        // [우리 팀] POST /api/v1/auth/token/refresh  (refresh 토큰은 HttpOnly 쿠키로 자동 전송)
+        return await fetch(`${API_BASE}/auth/token/refresh`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' }
         });
@@ -165,7 +214,22 @@ const apis = {
      * [REQ-USER-003] 로그인된 사용자는 로그아웃을 할 수 있다.
      */
     async logout() {
-        return await this.request('/users/logout', { method: 'POST' });
+        const headers = {};
+
+        if (state.token) {
+            headers.Authorization = `Bearer ${state.token}`;
+        }
+
+        const response = await fetch(`${API_BASE}/auth/logout`, {
+            method: 'POST',
+            headers,
+            credentials: 'same-origin',
+            signal: AbortSignal.timeout(5000)
+        });
+
+        if (!response.ok) {
+            throw new Error(`로그아웃 API 실패: ${response.status}`);
+        }
     },
 
     /**
@@ -173,7 +237,8 @@ const apis = {
      * [REQ-USER-006] 로그인된 사용자는 본인의 정보를 조회할 수 있다.
      */
     async getMe() {
-        return await this.request('/users/me');
+        // [우리 팀] GET /api/v1/users/me  (권한·부서·성별 값을 화면 형식으로)
+        return convert.user(await this.request('/users/me'));
     },
 
     /**
@@ -181,11 +246,15 @@ const apis = {
      * [REQ-USER-007] 로그인된 사용자는 본인의 정보(부서, 전화번호)를 수정할 수 있다.
      */
     async updateMe(userData) {
-        return await this.request('/users/me', {
+        // [우리 팀] PATCH /api/v1/users/me  (부서 값을 백엔드 형식으로)
+        return convert.user(await this.request('/users/me', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(userData)
-        }, true);
+            body: JSON.stringify({
+                ...userData,
+                department: DEPT_TO_API[userData.department] || userData.department,
+            })
+        }, true));
     },
 
     /**
@@ -193,10 +262,14 @@ const apis = {
      * [REQ-USER-008] 로그인된 사용자는 본인의 비밀번호를 변경할 수 있다.
      */
     async updatePassword(passwordData) {
+        // [우리 팀] PATCH /api/v1/users/me/password  (current_password → old_password)
         return await this.request('/users/me/password', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(passwordData)
+            body: JSON.stringify({
+                old_password: passwordData.current_password,
+                new_password: passwordData.new_password,
+            })
         }, true);
     },
 
@@ -215,11 +288,17 @@ const apis = {
      * [REQ-PTNT-001] 사내 의료인 역할을 가진 유저만 환자를 신규 등록할 수 있다.
      */
     async createPatient(patientData) {
-        return await this.request('/patients', {
+        // [우리 팀] POST /api/v1/patients  (phone_number → phone, 성별 M/F)
+        return convert.patient(await this.request('/patients', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(patientData)
-        });
+            body: JSON.stringify({
+                name: patientData.name,
+                age: patientData.age,
+                gender: GENDER_TO_API[patientData.gender] || patientData.gender,
+                phone: patientData.phone_number,
+            })
+        }));
     },
 
     /**
@@ -227,8 +306,12 @@ const apis = {
      * [REQ-PTNT-002] 로그인된 사내 개발진, 의료 실무진, 연구진은 환자 목록을 조회할 수 있다.
      */
     async getPatients(params = {}) {
-        const query = new URLSearchParams(params).toString();
-        return await this.request(`/patients${query ? `?${query}` : ''}`);
+        // [우리 팀] GET /api/v1/patients?name=&gender=M&min_age=&max_age=
+        const apiParams = { ...params };
+        if (apiParams.gender) apiParams.gender = GENDER_TO_API[apiParams.gender] || apiParams.gender;
+        const query = new URLSearchParams(apiParams).toString();
+        const patients = await this.request(`/patients${query ? `?${query}` : ''}`);
+        return (patients || []).map(convert.patient);
     },
 
     /**
@@ -236,7 +319,8 @@ const apis = {
      * [REQ-PTNT-003] 특정 환자의 상세 정보를 조회할 수 있다.
      */
     async getPatient(patientId) {
-        return await this.request(`/patients/${patientId}`);
+        // [우리 팀] GET /api/v1/patients/{id}
+        return convert.patient(await this.request(`/patients/${patientId}`));
     },
 
     /**
@@ -244,11 +328,12 @@ const apis = {
      * [REQ-PTNT-004] 특정 환자의 정보를 수정할 수 있다.
      */
     async updatePatient(patientId, patientData) {
-        return await this.request(`/patients/${patientId}`, {
+        // [우리 팀] PATCH /api/v1/patients/{id}  (이름, 연락처만 / phone_number → phone)
+        return convert.patient(await this.request(`/patients/${patientId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(patientData)
-        });
+            body: JSON.stringify({ name: patientData.name, phone: patientData.phone_number })
+        }));
     },
 
     /**
@@ -266,10 +351,13 @@ const apis = {
      * [REQ-MDR-001] 사내 의료인 역할을 가진 유저만 환자의 진료 기록을 등록할 수 있다.
      */
     async createMedicalRecord(formData) {
-        return await this.request('/medical-records', {
+        // [우리 팀] POST /api/v1/patients/{patient_id}/medical-records  (환자 id 는 주소에)
+        const patientId = formData.get('patient_id');
+        formData.delete('patient_id');
+        return convert.record(await this.request(`/patients/${patientId}/medical-records`, {
             method: 'POST',
             body: formData
-        });
+        }));
     },
 
     /**
@@ -285,7 +373,8 @@ const apis = {
      * [REQ-MDR-003] 특정 진료 기록의 상세 내용을 조회할 수 있다.
      */
     async getMedicalRecord(recordId) {
-        return await this.request(`/medical-records/${recordId}`);
+        // [우리 팀] GET /api/v1/medical-records/{id}  (xray_images[0].image_url → xray_image_url)
+        return convert.record(await this.request(`/medical-records/${recordId}`));
     },
 
     // --- AI Prediction ---
@@ -295,7 +384,8 @@ const apis = {
      * [REQ-PRED-001] 진료기록에 등록된 X-ray 이미지를 활용하여 폐렴 여부를 예측한다.
      */
     async predictPneumonia(recordId) {
-        return await this.request(`/medical-records/${recordId}/predict`, { method: 'POST' });
+        // [우리 팀] POST /api/v1/medical-records/{id}/predictions  (같은 모델 결과가 있으면 재사용)
+        return convert.analysis(await this.request(`/medical-records/${recordId}/predictions`, { method: 'POST' }));
     },
 
     /**
@@ -303,7 +393,9 @@ const apis = {
      * [REQ-PRED-002] 특정 진료기록에 대해 수행된 모든 AI 예측 결과 목록을 조회한다.
      */
     async getMedicalRecordAnalyses(recordId) {
-        return await this.request(`/medical-records/${recordId}/analyses`);
+        // [우리 팀] GET /api/v1/medical-records/{id}/predictions
+        const analyses = await this.request(`/medical-records/${recordId}/predictions`);
+        return (analyses || []).map(convert.analysis);
     },
 
     // --- Admin ---
@@ -313,8 +405,13 @@ const apis = {
      * [REQ-USER-004] 관리자 권한을 가진 유저는 전체 유저 목록을 조회할 수 있다.
      */
     async adminGetUsers(params = {}) {
-        const query = new URLSearchParams(params).toString();
-        return await this.request(`/admin/users${query ? `?${query}` : ''}`);
+        // [우리 팀] GET /api/v1/users?search=&department=  (query → search, 부서 값 변환)
+        const apiParams = {};
+        if (params.query) apiParams.search = params.query;
+        if (params.department) apiParams.department = DEPT_TO_API[params.department] || params.department;
+        const query = new URLSearchParams(apiParams).toString();
+        const users = await this.request(`/users${query ? `?${query}` : ''}`);
+        return (users || []).map(convert.user);
     },
 
     /**
@@ -322,10 +419,11 @@ const apis = {
      * [REQ-USER-005] 관리자 권한을 가진 유저는 다른 유저의 권한을 수정할 수 있다.
      */
     async adminUpdateUserRole(roleData) {
-        return await this.request('/admin/users/role', {
+        // [우리 팀] PATCH /api/v1/users/{user_id}/role  본문 { role: 'STAFF' }
+        return convert.user(await this.request(`/users/${roleData.user_id}/role`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(roleData)
-        });
+            body: JSON.stringify({ role: roleData.new_role.toUpperCase() })
+        }));
     }
 };
