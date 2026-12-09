@@ -57,6 +57,22 @@ const utils = {
         e.target.value = formattedValue;
     },
 
+    // [우리 팀] 화면 표시용 한글 이름
+    deptLabel(value) {
+        return { 'developer': '개발팀', 'medical team': '의료진', 'researcher': '연구진' }[value] || value;
+    },
+
+    roleLabel(value) {
+        return { 'pending': '승인대기', 'staff': '일반회원', 'admin': '관리자' }[value] || value;
+    },
+
+    // [우리 팀] 서버 시각은 UTC 로 저장돼요 (시간대 표시 없음) → 'Z' 를 붙여 한국 시간으로 바꿔 보여 주기
+    parseDate(value) {
+        if (!value) return null;
+        const hasZone = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(value);
+        return new Date(hasZone ? value : value + 'Z');
+    },
+
     templatesCache: {},
 
     async loadTemplate(name) {
