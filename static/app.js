@@ -38,25 +38,25 @@ async function login(email, password) {
 
 async function logout(event) {
     if (event) event.preventDefault();
+
     try {
-        if (typeof apis !== 'undefined' && apis.logout) {
-            await apis.logout();
-            state.token = null;
-            state.user = null;
-            localStorage.removeItem('token');
-            localStorage.removeItem('isLoggedIn');
-            updateNav();
-            await navigate('/login');
-        }
+        await apis.logout();
+
     } catch (err) {
         console.error('Logout failed:', err);
-        // 에러가 발생하더라도 클라이언트 측 세션은 정리하고 로그인 페이지로 이동
+
+    } finally {
+        // 메모리 인증 상태 초기화
         state.token = null;
         state.user = null;
+
+        // 브라우저 인증 정보 삭제
         localStorage.removeItem('token');
         localStorage.removeItem('isLoggedIn');
+
+        // 화면 갱신 및 로그인 페이지 이동
         updateNav();
-        navigate('/login');
+        await navigate('/login');
     }
 }
 
@@ -103,7 +103,7 @@ function updateNav() {
         }
         
         authLink.innerHTML = `
-            <span class="user-info" onclick="navigate('/my-page')" style="cursor: pointer;">${state.user.name}(${state.user.department})</span>
+            <span class="user-info" onclick="navigate('/my-page')" style="cursor: pointer;">${state.user.name}(${utils.deptLabel(state.user.department)})</span>
             <a href="#" onclick="logout(event)" class="nav-btn logout-btn">로그아웃</a>
         `;
     } else {
@@ -189,6 +189,7 @@ window.onpopstate = () => {
 
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth().then(() => {
+        updateNav();   // [우리 팀] 로그인 전에도 상단에 '로그인' 버튼이 보이게
         navigate(window.location.pathname + window.location.search, false);
     });
 });
